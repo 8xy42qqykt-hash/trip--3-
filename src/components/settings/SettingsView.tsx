@@ -795,17 +795,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <PWAInstallPrompt />
 
         {/* Update App */}
-        <div className="space-y-2 border-y border-white/[0.08] py-2">
+        <div className="space-y-2 border-b border-white/[0.08] py-2">
           <button
             type="button"
             onClick={() => void handleAppUpdate()}
             disabled={isCheckingForUpdate}
-            className="flex h-12 w-full items-center gap-2 px-2 text-left text-sm font-semibold text-[#70baff] transition-colors hover:bg-white/[0.04] active-press disabled:opacity-60"
+            className="flex min-h-12 w-full items-center gap-2 px-2 py-2 text-left text-sm font-semibold text-[#70baff] transition-colors hover:bg-white/[0.04] active-press disabled:opacity-60"
           >
             <ArrowClockwise size={18} weight="bold" className={isCheckingForUpdate ? 'animate-spin' : ''} />
-            <span>{t('Update App')}</span>
+            <span role={appUpdateStatus ? 'status' : undefined} className="min-w-0 flex-1 leading-tight">
+              {appUpdateStatus || t('Update App')}
+            </span>
           </button>
-          {appUpdateStatus && <p role="status" className="text-center text-xs text-slate-400">{appUpdateStatus}</p>}
         </div>
 
         {/* Sign Out */}

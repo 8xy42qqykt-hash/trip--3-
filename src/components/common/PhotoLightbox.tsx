@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Pause, Play, SpeakerHigh, SpeakerSlash, X } from '@phosphor-icons/react';
 import { animate, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react';
 import { useLanguage } from '../../context/LanguageContext';
+import { VideoFramePreview } from './VideoFramePreview';
 
 export interface LightboxPhoto {
   id: string;
@@ -32,8 +33,6 @@ interface PhotoLightboxProps {
   showCloseButton?: boolean;
 }
 
-const videoPosterCache = new Map<string, string>();
-
 function getThumbnailUrl(url: string) {
   try {
     const parsed = new URL(url, window.location.href);
@@ -50,73 +49,6 @@ function getThumbnailUrl(url: string) {
     return url;
   }
 }
-
-const VideoThumbnail: React.FC<{ url: string }> = ({ url }) => {
-  const containerRef = useRef<HTMLSpanElement>(null);
-  const [isNearViewport, setIsNearViewport] = useState(false);
-  const [poster, setPoster] = useState(() => videoPosterCache.get(url) || '');
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container || poster) return;
-    if (!('IntersectionObserver' in window)) {
-      setIsNearViewport(true);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      setIsNearViewport(true);
-      observer.disconnect();
-    }, { rootMargin: '120px' });
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [poster]);
-
-  const capturePoster = (event: React.SyntheticEvent<HTMLVideoElement>) => {
-    const video = event.currentTarget;
-    if (videoPosterCache.has(url)) {
-      setPoster(videoPosterCache.get(url) || '');
-      return;
-    }
-    if (!video.videoWidth || !video.videoHeight) return;
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 112;
-      canvas.height = 72;
-      const context = canvas.getContext('2d', { alpha: false });
-      if (!context) throw new Error('Canvas 2D context is unavailable.');
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const thumbnail = canvas.toDataURL('image/webp', 0.55);
-      videoPosterCache.set(url, thumbnail);
-      setPoster(thumbnail);
-      video.pause();
-    } catch (error) {
-      console.error('Could not create a video thumbnail:', error);
-    }
-  };
-
-  return (
-    <span ref={containerRef} className="relative block h-full w-full overflow-hidden bg-black/50">
-      {poster ? (
-        <img src={poster} alt="" loading="lazy" className="h-full w-full object-cover" />
-      ) : isNearViewport ? (
-        <video
-          src={url}
-          muted
-          playsInline
-          preload="metadata"
-          crossOrigin="anonymous"
-          onLoadedData={capturePoster}
-          className="h-full w-full object-cover"
-          aria-hidden="true"
-        />
-      ) : null}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <Play size={16} weight="fill" className="text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]" />
-      </span>
-    </span>
-  );
-};
 
 interface PhotoThumbnailProps {
   photo: LightboxPhoto;
@@ -142,7 +74,12 @@ const PhotoThumbnail: React.FC<PhotoThumbnailProps> = ({ photo, onClick, registe
       style={{ scale, opacity }}
     >
       {photo.type === 'video' ? (
-        <VideoThumbnail url={photo.url} />
+        <span className="relative block h-full w-full overflow-hidden bg-black/50">
+          <VideoFramePreview url={photo.url} className="h-full w-full object-cover" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <Play size={16} weight="fill" className="text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]" />
+          </span>
+        </span>
       ) : (
         <img
           src={source}
@@ -221,6 +158,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   const mainScrollFrameRef = useRef(0);
   const thumbnailMotionsRef = useRef(new Map<string, MotionValue<number>>());
   const viewerOffsetY = useMotionValue(0);
+  const viewerOffsetX = useMotionValue(0);
   const viewerBackdropOpacity = useTransform(
     viewerOffsetY,
     (offset) => Math.max(0, 1 - Math.abs(offset) / Math.max(1, window.innerHeight)),
@@ -415,6 +353,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   }, [activeIndex, onClose, photos, selectPhoto]);
 
   useEffect(() => {
+    viewerOffsetX.set(0);
     viewerOffsetY.set(0);
     swipeStartRef.current = null;
     setZoomScale(1);
@@ -432,7 +371,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
     const video = activePhoto?.type === 'video' ? videoRef.current : null;
     video?.pause();
     if (video) video.currentTime = 0;
-  }, [activePhoto?.id, viewerOffsetY]);
+  }, [activePhoto?.id, viewerOffsetX, viewerOffsetY]);
 
   useEffect(() => {
     if (activePhoto?.type !== 'video') return;
@@ -456,6 +395,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
     if (event.currentTarget.dataset.photoId !== activePhoto?.id) return;
     if (event.touches.length > 1) {
       swipeStartRef.current = null;
+      viewerOffsetX.set(0);
       viewerOffsetY.set(0);
     }
     setIsZoomGestureActive(true);
@@ -573,11 +513,18 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
       return;
     }
 
-    void animate(viewerOffsetY, 0, {
-      type: 'spring',
-      stiffness: 360,
-      damping: 32,
-    });
+    void Promise.all([
+      animate(viewerOffsetX, 0, {
+        type: 'spring',
+        stiffness: 360,
+        damping: 32,
+      }),
+      animate(viewerOffsetY, 0, {
+        type: 'spring',
+        stiffness: 360,
+        damping: 32,
+      }),
+    ]);
   };
 
   const handleViewerPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -586,6 +533,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
       event.target instanceof Element
       && event.target.closest('button, input, .video-controls, .photo-thumbnail-strip')
     ) return;
+    viewerOffsetX.stop();
     viewerOffsetY.stop();
     swipeStartRef.current = {
       x: event.clientX,
@@ -605,18 +553,26 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
       gesture.isVertical = true;
     }
     event.preventDefault();
+    viewerOffsetX.set(distanceX);
     viewerOffsetY.set(distanceY);
     if (activeVideo) suppressVideoClickUntilRef.current = Date.now() + 400;
   };
 
   const cancelViewerSwipe = () => {
     swipeStartRef.current = null;
-    if (viewerOffsetY.get() !== 0) {
-      void animate(viewerOffsetY, 0, {
-        type: 'spring',
-        stiffness: 360,
-        damping: 32,
-      });
+    if (viewerOffsetX.get() !== 0 || viewerOffsetY.get() !== 0) {
+      void Promise.all([
+        animate(viewerOffsetX, 0, {
+          type: 'spring',
+          stiffness: 360,
+          damping: 32,
+        }),
+        animate(viewerOffsetY, 0, {
+          type: 'spring',
+          stiffness: 360,
+          damping: 32,
+        }),
+      ]);
     }
   };
 
@@ -647,6 +603,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
       data-no-edge-swipe
       data-no-view-swipe
       className="fixed inset-0 z-[11000] overflow-hidden"
+      style={{ x: viewerOffsetX, y: viewerOffsetY }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -659,7 +616,6 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
       />
       <motion.div
         className="absolute inset-0 overflow-hidden"
-        style={{ y: viewerOffsetY }}
         onPointerDown={handleViewerPointerDown}
         onPointerMove={(event) => {
           handleViewerPointerMove(event);
@@ -763,7 +719,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                       className="pointer-events-none absolute inset-0 z-20 text-white"
                     >
                       <div
-                        className="video-controls pointer-events-none absolute inset-x-4 bottom-3 mx-auto flex max-w-xl items-center gap-3 text-white"
+                        className="video-controls pointer-events-none absolute inset-x-4 bottom-[calc(72px+env(safe-area-inset-bottom,0px)+8px)] mx-auto flex max-w-xl items-center gap-3 text-white"
                         style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,.5))' }}
                       >
                         <button
@@ -840,7 +796,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                         </button>
                       </div>
                       {videoPlaybackError && (
-                        <p role="alert" className="absolute inset-x-4 bottom-16 text-center text-xs text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">
+                        <p role="alert" className="absolute inset-x-4 bottom-[calc(72px+env(safe-area-inset-bottom,0px)+162px)] text-center text-xs text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">
                           {t(videoPlaybackError)}
                         </p>
                       )}
@@ -876,7 +832,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
           type="button"
           aria-label={t('Close photo')}
           onClick={onClose}
-          className="absolute right-4 top-[calc(env(safe-area-inset-top,0px)+1rem)] z-30 flex h-11 w-11 items-center justify-center text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]"
+          className="absolute right-4 top-[calc(var(--header-safe-area-top,env(safe-area-inset-top,0px))+1rem)] z-30 flex h-11 w-11 items-center justify-center text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]"
         >
           <X size={24} weight="bold" />
         </button>

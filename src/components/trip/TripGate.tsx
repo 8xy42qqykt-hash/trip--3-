@@ -95,7 +95,7 @@ export const TripGate: React.FC<{ onTripSelecting?: () => void; onTripSelected?:
   return (
     <div
       style={{
-        paddingTop: 'calc(env(safe-area-inset-top, 0px) + 20px)',
+        paddingTop: 'env(safe-area-inset-top, 0px)',
       }}
       className="h-full w-full overflow-y-auto flex flex-col justify-start px-5 pb-8 max-w-lg mx-auto bg-black text-white select-none"
     >

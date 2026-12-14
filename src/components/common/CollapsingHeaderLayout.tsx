@@ -43,7 +43,7 @@ export const CollapsingHeaderLayout: React.FC<CollapsingHeaderLayoutProps> = ({
     <div className="relative flex flex-col h-full w-full max-w-lg mx-auto bg-black overflow-hidden select-none">
       {/* Sticky top bar */}
       <header
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        style={{ paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))' }}
         className="absolute inset-x-0 top-0 isolate z-20"
       >
         <div
@@ -100,7 +100,7 @@ export const CollapsingHeaderLayout: React.FC<CollapsingHeaderLayoutProps> = ({
           msOverflowStyle: 'none',
         }}
       >
-        <div aria-hidden="true" className="h-[calc(env(safe-area-inset-top,0px)+3rem)]" />
+        <div aria-hidden="true" className="h-[calc(var(--header-safe-area-top,env(safe-area-inset-top,0px))+3rem)]" />
         {/* Large Title Section */}
         <div className="px-5 pt-3 pb-3">
           <h1 className={`origin-center text-center text-3xl font-extrabold tracking-tight text-white transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${

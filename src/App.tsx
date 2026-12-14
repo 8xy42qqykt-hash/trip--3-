@@ -515,6 +515,7 @@ const MainAppContent: React.FC = () => {
     if (view === 'messages') {
       return (
         <MessagesView
+          isActive={view === activeView}
           onKeyboardStateChange={setIsKeyboardOpen}
           onPhotoViewerChange={setIsPhotoViewerOpen}
           initialMention={targetMention}
@@ -525,11 +526,12 @@ const MainAppContent: React.FC = () => {
       );
     }
     if (view === 'groceries') {
-      return <MessagesView viewMode="grocery_list" onlineMembers={onlineMembers} call={call} />;
+      return <MessagesView isActive={view === activeView} viewMode="grocery_list" onlineMembers={onlineMembers} call={call} />;
     }
     if (view === 'games') {
       return (
         <MessagesView
+          isActive={view === activeView}
           viewMode="games"
           onlineMembers={onlineMembers}
           call={call}
@@ -539,7 +541,7 @@ const MainAppContent: React.FC = () => {
       );
     }
     if (view === 'schedule') {
-      return <MessagesView viewMode="plan" onlineMembers={onlineMembers} call={call} />;
+      return <MessagesView isActive={view === activeView} viewMode="plan" onlineMembers={onlineMembers} call={call} />;
     }
     if (view === 'my_trip') {
       return <MapView />;
@@ -569,7 +571,13 @@ const MainAppContent: React.FC = () => {
 
   // Signed in: Main layout with seamless sliding between Trips and Tabs
   return (
-    <div className="fixed inset-0 h-[100dvh] w-full flex flex-col bg-black text-white overflow-hidden select-none">
+    <div
+      className="fixed inset-0 w-full flex flex-col bg-black text-white overflow-hidden select-none"
+      style={{
+        height: 'var(--app-viewport-height, 100dvh)',
+        minHeight: 'var(--app-viewport-height, 100dvh)',
+      }}
+    >
       <main
         className="flex-1 w-full overflow-hidden relative"
         onPointerDown={handleSwipePointerDown}

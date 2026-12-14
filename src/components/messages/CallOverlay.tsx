@@ -263,7 +263,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({ call, userId }) => {
       <section className="fixed inset-0 z-[9990] flex h-[100dvh] w-screen flex-col overflow-hidden bg-black text-white">
         <header
           className="flex shrink-0 justify-center px-4 pb-2"
-          style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
+          style={{ paddingTop: 'calc(var(--header-safe-area-top, env(safe-area-inset-top, 0px)) + 8px)' }}
         >
           <div className="text-sm font-medium tabular-nums text-white/75">{formatDuration(elapsedSeconds)}</div>
         </header>
@@ -430,7 +430,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({ call, userId }) => {
       <section
         className="fixed inset-0 z-[9990] flex h-[100dvh] w-screen flex-col items-center justify-center bg-black px-6 text-center text-white"
         style={{
-          paddingTop: 'env(safe-area-inset-top, 0px)',
+          paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
         }}
       >

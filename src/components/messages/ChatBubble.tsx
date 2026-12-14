@@ -30,6 +30,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { StickerArtwork } from './StickerArtwork';
 import { findFirstLink, removeFirstLink } from '../../utils/links';
 import { LiquidGlass } from '../ui/LiquidGlass';
+import { VideoFramePreview } from '../common/VideoFramePreview';
 
 interface ChatBubbleProps {
   message: Message;
@@ -816,13 +817,9 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
                 />
               ) : (
                 <div className={`relative overflow-hidden ${getBubbleRadiusClasses()}`}>
-                  <video
-                    src={message.image_url!}
-                    muted
-                    playsInline
-                    preload="metadata"
+                  <VideoFramePreview
+                    url={message.image_url!}
                     className="pointer-events-none block max-h-80 max-w-full bg-black object-contain shadow-md"
-                    aria-label={t('Video message')}
                   />
                   <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <LiquidGlass

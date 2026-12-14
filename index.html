@@ -19,6 +19,24 @@
     <script>
       (function() {
         try {
+          var syncAppViewportHeight = function() {
+            var visualViewport = window.visualViewport;
+            var height = visualViewport && visualViewport.height > 0
+              ? visualViewport.offsetTop + visualViewport.height
+              : window.innerHeight;
+            document.documentElement.style.setProperty('--app-viewport-height', Math.ceil(height) + 'px');
+          };
+          syncAppViewportHeight();
+          window.addEventListener('pageshow', syncAppViewportHeight);
+          window.addEventListener('resize', syncAppViewportHeight);
+          window.addEventListener('orientationchange', function() {
+            window.requestAnimationFrame(syncAppViewportHeight);
+          });
+          if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', syncAppViewportHeight);
+            window.visualViewport.addEventListener('scroll', syncAppViewportHeight);
+          }
+
           var p = window.location.pathname;
           // If on a project page like /trip.app without trailing slash, redirect with trailing slash
           // so relative assets are requested from /trip.app/assets/... instead of domain root /assets/...
@@ -42,6 +60,10 @@
     <link rel="apple-touch-icon" href="./trip-logo-black.png" />
 
     <style>
+      :root {
+        --app-viewport-height: 100vh;
+        --header-safe-area-top: max(0px, calc(env(safe-area-inset-top, 0px) - 20px));
+      }
       html, body {
         background-color: #000000 !important;
         color: #ffffff;
@@ -52,6 +74,8 @@
         min-height: 100vh;
         height: 100dvh;
         min-height: 100dvh;
+        height: var(--app-viewport-height, 100dvh);
+        min-height: var(--app-viewport-height, 100dvh);
         overflow: hidden;
       }
       #root {
@@ -61,6 +85,8 @@
         min-height: 100vh;
         height: 100dvh;
         min-height: 100dvh;
+        height: var(--app-viewport-height, 100dvh);
+        min-height: var(--app-viewport-height, 100dvh);
         overflow: hidden;
         background-color: #000000;
       }
@@ -72,6 +98,8 @@
         min-height: 100vh;
         height: 100dvh;
         min-height: 100dvh;
+        height: var(--app-viewport-height, 100dvh);
+        min-height: var(--app-viewport-height, 100dvh);
         display: flex;
         align-items: center;
         justify-content: center;

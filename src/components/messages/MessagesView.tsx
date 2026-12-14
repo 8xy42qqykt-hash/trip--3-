@@ -46,9 +46,11 @@ import { findFirstLink } from '../../utils/links';
 import { compressVideo, MAX_VIDEO_UPLOAD_BYTES } from '../../utils/compressVideo';
 import { LiquidGlass } from '../ui/LiquidGlass';
 import { LoadingSpinner } from '../common/LoadingSpinner';
+import { VideoFramePreview } from '../common/VideoFramePreview';
 import { TripWeatherControl } from '../trip/TripWeatherControl';
 
 interface MessagesViewProps {
+  isActive?: boolean;
   viewMode?: 'messages' | 'grocery_list' | 'plan' | 'games';
   gameOpenRequest?: { id: string; type: 'draw_game' | 'game_session'; requestId: number } | null;
   onGameOpenRequestHandled?: () => void;
@@ -154,6 +156,7 @@ const AnimatedScore: React.FC<{ score: number }> = ({ score }) => {
 };
 
 export const MessagesView: React.FC<MessagesViewProps> = ({
+  isActive = true,
   viewMode = 'messages',
   gameOpenRequest,
   onGameOpenRequestHandled,
@@ -250,7 +253,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   const measureCallMenuPosition = useCallback(() => {
     const button = callButtonRef.current;
     if (!button) return;
-    setCallMenuPosition(getPopupPosition(button, 288, call.callError ? 196 : 168, 'bottom', 'end', popupPortalTarget));
+    setCallMenuPosition(getPopupPosition(button, 288, call.callError ? 168 : 136, 'bottom', 'end', popupPortalTarget));
   }, [call.callError, popupPortalTarget]);
 
   const measureGamesMenuPosition = useCallback(() => {
@@ -587,7 +590,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   }, []);
 
   useLayoutEffect(() => {
-    if (!currentTrip || isLoadingMessages || !scrollRef.current) return;
+    if (!isActive || !currentTrip || isLoadingMessages || !scrollRef.current) return;
     const scrollViewKey = `${currentTrip.id}:${viewMode}`;
     const isEnteringView = activeScrollViewRef.current !== scrollViewKey;
     if (isEnteringView) {
@@ -595,10 +598,10 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
       keepScrollAtBottomRef.current = true;
     }
     if (isEnteringView || keepScrollAtBottomRef.current) scrollToBottom();
-  }, [currentTrip?.id, isLoadingMessages, messages.length, scrollToBottom, viewMode]);
+  }, [currentTrip?.id, isActive, isLoadingMessages, messages.length, scrollToBottom, viewMode]);
 
   useEffect(() => {
-    if (!currentTrip || isLoadingMessages || !scrollRef.current || !scrollContentRef.current) return;
+    if (!isActive || !currentTrip || isLoadingMessages || !scrollRef.current || !scrollContentRef.current) return;
     const scrollAfterLayout = () => {
       if (keepScrollAtBottomRef.current) scrollToBottom();
     };
@@ -616,7 +619,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
       window.cancelAnimationFrame(firstFrame);
       window.cancelAnimationFrame(secondFrame);
     };
-  }, [currentTrip?.id, isLoadingMessages, scrollToBottom, viewMode]);
+  }, [currentTrip?.id, isActive, isLoadingMessages, scrollToBottom, viewMode]);
 
   useEffect(() => {
     if (isLoadingMessages) {
@@ -1461,11 +1464,11 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
       <div
         aria-hidden="true"
         className="w-full shrink-0"
-        style={{ height: 'calc(3.5rem + env(safe-area-inset-top, 0px))' }}
+        style={{ height: 'calc(3.5rem + var(--header-safe-area-top, env(safe-area-inset-top, 0px)))' }}
       />
       {/* Top Header - Trip Title & Exit Button (Extended cleanly through top danger zone) */}
       <div
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        style={{ paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))' }}
         className={`fixed inset-x-0 top-0 isolate w-full ${selectedMedia ? 'z-[11010]' : 'z-20'}`}
       >
         <div
@@ -1554,7 +1557,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
 
       {/* Chat Messages List */}
       <CustomScrollArea
-        className="relative z-0 isolate -mt-[calc(3.5rem+env(safe-area-inset-top,0px))] flex-1 overflow-hidden"
+        className="relative z-0 isolate -mt-[calc(3.5rem+var(--header-safe-area-top,env(safe-area-inset-top,0px)))] flex-1 overflow-hidden"
         scrollRef={scrollRef}
         onScroll={handleChatScroll}
       >
@@ -1563,7 +1566,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           onClick={handleEmptySpaceTap}
           className="flex min-h-full flex-col justify-start px-4"
           style={{
-            paddingTop: `calc(3.5rem + env(safe-area-inset-top, 0px) + ${hasOpenPolls ? '6rem' : '0.75rem'})`,
+            paddingTop: `calc(3.5rem + var(--header-safe-area-top, env(safe-area-inset-top, 0px)) + ${hasOpenPolls ? '6rem' : '0.75rem'})`,
             paddingBottom: isKeyboardOpen
               ? `${Math.max(156, keyboardOffset + 146)}px`
               : '194px',
@@ -1673,7 +1676,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
               : 'calc(132px + env(safe-area-inset-bottom, 0px))',
           }}
           data-reaction-clearance
-          className="absolute left-3.5 right-3.5 z-30 flex items-center gap-2 rounded-[20px] border border-white/[0.08] bg-[#222226]/95 px-4 py-2.5 text-xs text-white animate-spring-in transition-[bottom] duration-150 ease-out"
+          className="absolute left-3.5 right-3.5 z-30 flex items-center gap-2 rounded-[20px] border border-white/[0.08] bg-[#222226]/95 px-4 py-2.5 text-xs text-white animate-spring-in"
         >
           <div className="min-w-0 flex-1">
             <span className="font-bold text-[#0A84FF] mr-1.5">
@@ -1701,7 +1704,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
             : `calc(42px + env(safe-area-inset-bottom, 0px))`,
         }}
         data-reaction-clearance
-        className="absolute left-3.5 right-3.5 z-30 pointer-events-auto transition-[bottom] duration-150 ease-out"
+        className="absolute left-3.5 right-3.5 z-30 pointer-events-auto"
       >
         {isGamesView && (
           <div className="relative flex items-center gap-2">
@@ -1848,13 +1851,9 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   className="block max-h-32 w-auto max-w-full object-contain"
                 />
               ) : (
-                <video
-                  src={pendingMedia.previewUrl}
-                  muted
-                  playsInline
-                  preload="metadata"
+                <VideoFramePreview
+                  url={pendingMedia.previewUrl}
                   className="block max-h-32 w-auto max-w-full object-contain"
-                  aria-label={t('Video upload preview')}
                 />
               )}
             </div>
@@ -2500,7 +2499,9 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
               />
               <LiquidGlass
                 as={motion.div}
-                radius={16}
+                radius={24}
+                solid
+                tint="#202024"
                 style={{
                   position: 'absolute',
                   top: callMenuPosition.top,
@@ -2509,6 +2510,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   height: callMenuPosition.height,
                   maxHeight: callMenuPosition.maxHeight,
                   transformOrigin: callMenuPosition.buttonTransformOrigin,
+                  border: '1px solid rgba(255,255,255,0.1)',
                 }}
                 initial={{
                   opacity: 0,
@@ -2526,9 +2528,8 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   scaleY: { type: 'spring', stiffness: 250, damping: 18, mass: 0.75 },
                   opacity: { duration: 0.18, ease: 'easeOut' },
                 }}
-                className="pointer-events-auto z-[19] overflow-y-auto rounded-2xl p-2.5"
+                className="pointer-events-auto z-[19] overflow-y-auto rounded-3xl p-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.65)]"
               >
-                  <div className="px-3 py-2 text-sm font-semibold text-slate-400">{t('Start a call')}</div>
                   {([
                     ['audio', t('Voice call'), PhoneCall],
                     ['video', t('Video call'), VideoCamera],

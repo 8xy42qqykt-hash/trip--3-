@@ -38,6 +38,7 @@ export const TripWeatherControl: React.FC = () => {
   );
   const conditionCode = weather?.currentCode ?? selectedForecast?.code ?? 3;
   const ConditionIcon = weatherIcon(conditionCode);
+  const isCompact = Boolean(position && position.width < 320);
 
   useEffect(() => {
     if (weather?.days.length && !weather.days.some((day) => day.date === selectedDate)) {
@@ -54,8 +55,10 @@ export const TripWeatherControl: React.FC = () => {
     const viewportWidth = viewport?.width ?? window.innerWidth;
     const viewportHeight = viewport?.height ?? window.innerHeight;
     const rect = button.getBoundingClientRect();
-    const width = Math.min(340, viewportWidth - 16);
-    const left = Math.max(viewportLeft + 8, Math.min(rect.right - width, viewportLeft + viewportWidth - width - 8));
+    const width = Math.min(340, Math.max(0, viewportWidth - 32));
+    const left = viewportWidth <= 480
+      ? viewportLeft + (viewportWidth - width) / 2
+      : Math.max(viewportLeft + 8, Math.min(rect.right - width, viewportLeft + viewportWidth - width - 8));
     const top = rect.bottom + 8;
     setPosition({
       left,
@@ -102,17 +105,17 @@ export const TripWeatherControl: React.FC = () => {
     return (
       <>
         <div className="flex items-center gap-3">
-          <DayIcon size={34} weight="regular" className="shrink-0 text-white" />
+          <DayIcon size={isCompact ? 30 : 34} weight="regular" className="shrink-0 text-white" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-300">{t(weatherDescription(day.code))}</p>
-            <p className="mt-0.5 text-3xl font-bold tracking-tight text-white">{day.maximum}° <span className="font-normal text-white/55">/ {day.minimum}°</span></p>
+            <p className={`${isCompact ? 'text-xs' : 'text-sm'} font-semibold text-slate-300`}>{t(weatherDescription(day.code))}</p>
+            <p className={`mt-0.5 ${isCompact ? 'text-2xl' : 'text-3xl'} font-bold tracking-tight text-white`}>{day.maximum}° <span className="font-normal text-white/55">/ {day.minimum}°</span></p>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-4 gap-x-2 gap-y-3 border-t border-white/10 pt-3">
+        <div className={`mt-4 grid grid-cols-4 gap-y-3 border-t border-white/10 pt-3 ${isCompact ? 'gap-x-1' : 'gap-x-2'}`}>
           {day.hours.map((hour) => (
             <div key={hour.time} className="min-w-0 text-center">
-              <span className="block text-[11px] text-slate-400">{hour.time}</span>
-              <span className="mt-0.5 block text-sm font-semibold text-slate-100">{hour.temperature}°</span>
+              <span className={`block ${isCompact ? 'text-[10px]' : 'text-[11px]'} text-slate-400`}>{hour.time}</span>
+              <span className={`mt-0.5 block ${isCompact ? 'text-xs' : 'text-sm'} font-semibold text-slate-100`}>{hour.temperature}°</span>
             </div>
           ))}
         </div>
@@ -151,16 +154,22 @@ export const TripWeatherControl: React.FC = () => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.14 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
               />
               <motion.div
                 role="dialog"
                 aria-label={t('Weather')}
-                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                initial={{ opacity: 0, y: -8, scale: 0.9 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="fixed z-[10999] overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-[#202024] p-4 shadow-[0_16px_40px_rgba(0,0,0,0.65)]"
+                exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                transition={{
+                  y: { type: 'spring', stiffness: 250, damping: 18, mass: 0.75 },
+                  scale: { type: 'spring', stiffness: 250, damping: 18, mass: 0.75 },
+                  opacity: { duration: 0.18, ease: 'easeOut' },
+                }}
+                className={`fixed z-[10999] overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-[#202024] shadow-[0_16px_40px_rgba(0,0,0,0.65)] ${
+                  position.width < 340 ? 'p-3' : 'p-4'
+                }`}
                 style={{
                   left: position.left,
                   top: position.top,
@@ -170,8 +179,8 @@ export const TripWeatherControl: React.FC = () => {
                 }}
               >
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className="text-base font-bold text-white">{t('Weather')}</h2>
-                  {weather && <span className="text-xs text-slate-400">{weather.currentTemperature}° · {t(weatherDescription(weather.currentCode))}</span>}
+                  <h2 className={`${isCompact ? 'text-sm' : 'text-base'} font-bold text-white`}>{t('Weather')}</h2>
+                  {weather && <span className={`${isCompact ? 'text-[11px]' : 'text-xs'} text-slate-400`}>{weather.currentTemperature}° · {t(weatherDescription(weather.currentCode))}</span>}
                 </div>
                 {weather?.days.length ? (
                   <>
@@ -188,14 +197,14 @@ export const TripWeatherControl: React.FC = () => {
                             selectedForecast?.date === day.date ? 'bg-white/10 text-white' : 'text-slate-400 hover:bg-white/[0.06]'
                           }`}
                         >
-                          <span className="text-[11px] uppercase">{formatDate(day.date, 'weekday')}</span>
-                          <span className="mt-0.5 text-sm font-semibold">{new Date(`${day.date}T12:00:00`).getDate()}</span>
+                          <span className={`${isCompact ? 'text-[10px]' : 'text-[11px]'} uppercase`}>{formatDate(day.date, 'weekday')}</span>
+                          <span className={`mt-0.5 ${isCompact ? 'text-xs' : 'text-sm'} font-semibold`}>{new Date(`${day.date}T12:00:00`).getDate()}</span>
                         </button>
                       ))}
                     </div>
                   </>
                 ) : (
-                  <p role={error ? 'alert' : 'status'} className={`rounded-2xl bg-[#2b2b30] p-3 text-sm ${error ? 'text-red-200' : 'text-slate-300'}`}>
+                  <p role={error ? 'alert' : 'status'} className={`rounded-2xl bg-[#2b2b30] p-3 ${isCompact ? 'text-xs' : 'text-sm'} ${error ? 'text-red-200' : 'text-slate-300'}`}>
                     {error
                       ? t(error)
                       : isLoading

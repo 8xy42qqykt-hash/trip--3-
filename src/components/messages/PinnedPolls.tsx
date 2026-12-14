@@ -67,7 +67,7 @@ export const PinnedPolls: React.FC<PinnedPollsProps> = ({
       {/* Floating Overlay container - Positioned below the top safe-area header */}
       <div
         style={{
-          top: 'calc(env(safe-area-inset-top, 0px) + 58px)',
+          top: 'calc(var(--header-safe-area-top, env(safe-area-inset-top, 0px)) + 58px)',
         }}
         className="absolute left-0 right-0 z-30 pointer-events-none px-3.5 pt-1"
       >

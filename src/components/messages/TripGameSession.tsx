@@ -256,7 +256,7 @@ export const TripGameSession: React.FC<TripGameSessionProps> = ({
   const cells = isTicTacToe ? (board as Array<string | null> | undefined) || [] : [];
   const connectBoard = !isTicTacToe ? (board as Array<Array<string | null>> | undefined) || [] : [];
   return (
-    <div data-no-edge-swipe className="fixed inset-0 z-[12000] flex flex-col bg-black text-white" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+    <div data-no-edge-swipe className="fixed inset-0 z-[12000] flex flex-col bg-black text-white" style={{ paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       <header className="flex min-h-14 shrink-0 items-center gap-3 px-4">
         {session.status !== 'finished' && session.status !== 'cancelled' && (
           <button type="button" onClick={() => void leaveGame()} aria-label={t('Leave game')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
