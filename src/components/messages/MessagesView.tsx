@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useEffect, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -46,6 +46,7 @@ import tripLogo from '../../../trip-logo.png';
 import { findFirstLink } from '../../utils/links';
 import { compressVideo, MAX_VIDEO_UPLOAD_BYTES } from '../../utils/compressVideo';
 import { LiquidGlass } from '../ui/LiquidGlass';
+import { TripWeatherControl } from '../trip/TripWeatherControl';
 
 interface MessagesViewProps {
   viewMode?: 'messages' | 'grocery_list' | 'plan' | 'games';
@@ -580,27 +581,29 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
       setIsAtBottom(true);
+      keepScrollAtBottomRef.current = true;
     }
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (isLoadingMessages) return;
     scrollToBottom();
-  }, [messages.length]);
+  }, [viewMode, messages.length, isLoadingMessages]);
 
   useEffect(() => {
-    if (isLoadingMessages) return;
-    let secondFrame = 0;
-    const firstFrame = window.requestAnimationFrame(() => {
-      scrollToBottom();
-      secondFrame = window.requestAnimationFrame(scrollToBottom);
-    });
-    const settleTimer = window.setTimeout(scrollToBottom, 180);
-    return () => {
-      window.cancelAnimationFrame(firstFrame);
-      window.cancelAnimationFrame(secondFrame);
-      window.clearTimeout(settleTimer);
+    if (isFilteredView || isGamesView || isLoadingMessages || !scrollRef.current || !scrollContentRef.current) return;
+    keepScrollAtBottomRef.current = true;
+    const scrollAfterLayout = () => {
+      if (keepScrollAtBottomRef.current) scrollToBottom();
     };
-  }, [viewMode, messages.length, isLoadingMessages]);
+    const observer = new ResizeObserver(scrollAfterLayout);
+    observer.observe(scrollRef.current);
+    observer.observe(scrollContentRef.current);
+    return () => {
+      keepScrollAtBottomRef.current = false;
+      observer.disconnect();
+    };
+  }, [isFilteredView, isGamesView, isLoadingMessages, viewMode]);
 
   useEffect(() => {
     if (!isGamesView || isLoadingMessages || !scrollRef.current || !scrollContentRef.current) return;
@@ -1366,8 +1369,10 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   const hasOpenPolls = polls.some((p) => !p.is_closed);
   const handleChatScroll = (event: React.UIEvent<HTMLDivElement>) => {
     const element = event.currentTarget;
+    const atBottom = element.scrollHeight - element.clientHeight - element.scrollTop <= 72;
     setIsTitleCollapsed(element.scrollTop > 40);
-    setIsAtBottom(element.scrollHeight - element.clientHeight - element.scrollTop <= 72);
+    setIsAtBottom(atBottom);
+    if (!atBottom) keepScrollAtBottomRef.current = false;
   };
 
   // Filter mention candidate members
@@ -1472,15 +1477,8 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
       {/* Top Header - Trip Title & Exit Button (Extended cleanly through top danger zone) */}
       <div
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
-        className={`fixed inset-x-0 top-0 isolate w-full ${selectedMedia ? 'z-[11010]' : 'z-20'}`}
+        className={`fixed inset-x-0 top-0 isolate w-full bg-black ${selectedMedia ? 'z-[11010]' : 'z-20'}`}
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-8 -bottom-16 z-0"
-          style={{
-            backgroundImage: 'linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0) 100%)',
-          }}
-        />
         <div className="relative z-10 h-14 w-full flex items-center justify-between px-3.5">
           {!isFilteredView && !isGamesView ? (
             <button
@@ -1504,7 +1502,8 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           </div>
 
           {!isFilteredView && !isGamesView ? (
-            <div className="w-14 flex justify-end">
+            <div className="flex w-[108px] items-center justify-end gap-1">
+              {!selectedMedia && <TripWeatherControl />}
               <LiquidGlass
                 as="button"
                 refCallback={(element) => { callButtonRef.current = element; }}
@@ -2249,7 +2248,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
             <LiquidGlass
               as="button"
               radius={999}
-              tint="rgba(10,132,255,0.7)"
+              tint="rgba(10,132,255,0.9)"
               type="submit"
               disabled={
                 (!inputText.trim() && !pendingMedia)

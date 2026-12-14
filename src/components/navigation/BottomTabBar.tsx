@@ -52,7 +52,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
     secondaryTab === 'games'
       ? { key: 'games', label: t('Games'), Icon: GameController }
       : { key: 'groceries', label: t('Groceries'), Icon: ShoppingCart },
-    { key: 'my_trip', label: t('My Trip'), Icon: MapTrifold },
+    { key: 'my_trip', label: t('Map'), Icon: MapTrifold },
     { key: 'settings', label: t('Settings'), Icon: Gear },
   ];
 
@@ -63,15 +63,8 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
       className="fixed bottom-0 left-0 right-0 z-40 isolate select-none pointer-events-auto"
     >
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-8 bottom-0"
-        style={{
-          backgroundImage: 'linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.94) 45%, rgba(0, 0, 0, 0) 100%)',
-        }}
-      />
-      <div
-        className="relative z-10 max-w-lg mx-auto grid grid-cols-5 items-center px-1 pt-0 pb-0"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        className="relative z-10 mx-auto grid max-w-lg grid-cols-5 items-center bg-black px-1 pt-0 pb-0"
+        style={{ paddingBottom: 'max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px))' }}
       >
         {tabs.map(({ key, label, Icon }) => {
           const isActive = activeTab === key;

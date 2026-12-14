@@ -688,7 +688,6 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
 
   // Top corner has the exact same roundness as bottom corner when multiple messages from same sender
   const getBubbleRadiusClasses = () => {
-    if (isImageOnly || isVideoOnly) return 'rounded-[22px]';
     if (isOwn) {
       return isFirstInGroup
         ? 'rounded-[22px] rounded-br-[6px]'
@@ -813,16 +812,16 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
                 <img
                   src={message.image_url!}
                   alt="Attachment"
-                  className="rounded-[22px] max-h-80 w-auto object-cover select-none shadow-md block"
+                  className={`${getBubbleRadiusClasses()} max-h-80 w-auto object-cover select-none shadow-md block`}
                 />
               ) : (
-                <div className="relative">
+                <div className={`relative overflow-hidden ${getBubbleRadiusClasses()}`}>
                   <video
                     src={message.image_url!}
                     muted
                     playsInline
                     preload="metadata"
-                    className="pointer-events-none block max-h-80 max-w-full rounded-[22px] bg-black object-contain shadow-md"
+                    className="pointer-events-none block max-h-80 max-w-full bg-black object-contain shadow-md"
                     aria-label={t('Video message')}
                   />
                   <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">

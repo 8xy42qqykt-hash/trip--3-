@@ -44,15 +44,8 @@ export const CollapsingHeaderLayout: React.FC<CollapsingHeaderLayoutProps> = ({
       {/* Sticky top bar */}
       <header
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
-        className="absolute inset-x-0 top-0 isolate z-20"
+        className="absolute inset-x-0 top-0 isolate z-20 bg-black"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-8 -bottom-16 z-0"
-          style={{
-            backgroundImage: 'linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0) 100%)',
-          }}
-        />
         <div className={`relative z-10 h-12 px-4 flex items-center justify-between transition-all duration-200 ${
           showScrolledBorder && isScrolled ? 'border-b border-white/[0.08]' : 'border-b border-transparent'
         }`}>

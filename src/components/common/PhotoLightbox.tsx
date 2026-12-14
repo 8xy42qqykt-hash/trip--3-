@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { DownloadSimple, Pause, Play, SpeakerHigh, SpeakerSlash, X } from '@phosphor-icons/react';
-import { AnimatePresence, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react';
-import { LiquidGlass } from '../ui/LiquidGlass';
+import { Pause, Play, SpeakerHigh, SpeakerSlash, X } from '@phosphor-icons/react';
+import { animate, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react';
 import { useLanguage } from '../../context/LanguageContext';
 
 export interface LightboxPhoto {
@@ -201,11 +200,9 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   const [videoTime, setVideoTime] = useState(0);
   const [videoDuration, setVideoDuration] = useState(0);
   const [videoPlaybackError, setVideoPlaybackError] = useState('');
-  const [playbackIndicator, setPlaybackIndicator] = useState<'play' | null>(null);
   const [videoFrame, setVideoFrame] = useState<VideoFrame | null>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isScrubbing, setIsScrubbing] = useState(false);
-  const [downloading, setDownloading] = useState(false);
   const carouselRef = useRef<HTMLDivElement>(null);
   const thumbnailStripRef = useRef<HTMLDivElement>(null);
   const videoStageRef = useRef<HTMLDivElement>(null);
@@ -220,10 +217,16 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   const skipFirstSelectionSyncRef = useRef(true);
   const driverTimerRef = useRef<number | null>(null);
   const controlsTimerRef = useRef<number | null>(null);
-  const playbackIndicatorTimerRef = useRef<number | null>(null);
   const isScrubbingRef = useRef(false);
   const mainScrollFrameRef = useRef(0);
   const thumbnailMotionsRef = useRef(new Map<string, MotionValue<number>>());
+  const viewerOffsetY = useMotionValue(0);
+  const viewerBackdropOpacity = useTransform(
+    viewerOffsetY,
+    (offset) => Math.max(0, 1 - Math.abs(offset) / Math.max(1, window.innerHeight)),
+  );
+  const swipeStartRef = useRef<{ x: number; y: number; startedAt: number; isVertical: boolean } | null>(null);
+  const suppressVideoClickUntilRef = useRef(0);
   const activeIndex = activePhoto ? photos.findIndex((photo) => photo.id === activePhoto.id) : -1;
   const activePhotoId = activePhoto?.id;
 
@@ -333,7 +336,6 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   useEffect(() => () => {
     if (driverTimerRef.current !== null) window.clearTimeout(driverTimerRef.current);
     if (controlsTimerRef.current !== null) window.clearTimeout(controlsTimerRef.current);
-    if (playbackIndicatorTimerRef.current !== null) window.clearTimeout(playbackIndicatorTimerRef.current);
     if (mainScrollFrameRef.current) cancelAnimationFrame(mainScrollFrameRef.current);
   }, []);
 
@@ -397,28 +399,6 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
     centerItem(thumbnailStripRef.current, '[data-thumbnail-id]', photoId, 'smooth');
   };
 
-  const downloadPhoto = async (photo: LightboxPhoto) => {
-    setDownloading(true);
-    try {
-      const response = await fetch(photo.url);
-      if (!response.ok) throw new Error(`Photo download failed (${response.status}).`);
-      const blob = await response.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = objectUrl;
-      anchor.download = `trip-photo-${photo.id}.jpg`;
-      document.body.append(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-    } catch (error) {
-      console.error('Could not download trip photo:', error);
-      window.open(photo.url, '_blank', 'noopener,noreferrer');
-    } finally {
-      setDownloading(false);
-    }
-  };
-
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -435,6 +415,8 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   }, [activeIndex, onClose, photos, selectPhoto]);
 
   useEffect(() => {
+    viewerOffsetY.set(0);
+    swipeStartRef.current = null;
     setZoomScale(1);
     setZoomOffset({ x: 0, y: 0 });
     pinchStartDistanceRef.current = null;
@@ -446,16 +428,11 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
     setVideoTime(0);
     setVideoDuration(0);
     setVideoPlaybackError('');
-    setPlaybackIndicator(null);
-    if (playbackIndicatorTimerRef.current !== null) {
-      window.clearTimeout(playbackIndicatorTimerRef.current);
-      playbackIndicatorTimerRef.current = null;
-    }
     setControlsVisible(true);
     const video = activePhoto?.type === 'video' ? videoRef.current : null;
     video?.pause();
     if (video) video.currentTime = 0;
-  }, [activePhoto?.id]);
+  }, [activePhoto?.id, viewerOffsetY]);
 
   useEffect(() => {
     if (activePhoto?.type !== 'video') return;
@@ -477,6 +454,10 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
 
   const handlePinchStart = (event: React.TouchEvent<HTMLDivElement>) => {
     if (event.currentTarget.dataset.photoId !== activePhoto?.id) return;
+    if (event.touches.length > 1) {
+      swipeStartRef.current = null;
+      viewerOffsetY.set(0);
+    }
     setIsZoomGestureActive(true);
     if (event.touches.length === 1 && zoomScale > 1) {
       const touch = event.touches[0];
@@ -560,28 +541,82 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
     setZoomOffset(clampZoomOffset(offset, nextScale, activePhoto.id));
   };
 
-  const showPlaybackIndicator = () => {
-    setPlaybackIndicator('play');
-    if (playbackIndicatorTimerRef.current !== null) window.clearTimeout(playbackIndicatorTimerRef.current);
-    playbackIndicatorTimerRef.current = window.setTimeout(() => {
-      setPlaybackIndicator(null);
-      playbackIndicatorTimerRef.current = null;
-    }, 720);
-  };
-
   const toggleVideoPlayback = () => {
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
-      showPlaybackIndicator();
       setVideoPlaybackError('');
       void video.play().catch((error: unknown) => {
         console.error('Could not play the fullscreen video:', error);
         setVideoPlaybackError('Could not play this video.');
       });
     } else {
-      showPlaybackIndicator();
       video.pause();
+    }
+  };
+
+  const settleViewerSwipe = (event: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!gesture?.isVertical) return;
+
+    const distance = event.clientY - gesture.y;
+    const elapsed = Math.max(1, performance.now() - gesture.startedAt);
+    const velocity = distance / elapsed;
+    if (Math.abs(distance) > 96 || Math.abs(velocity) > 0.65) {
+      const direction = Math.sign(distance || velocity);
+      void animate(viewerOffsetY, direction * window.innerHeight, {
+        type: 'spring',
+        stiffness: 360,
+        damping: 38,
+      }).then(onClose);
+      return;
+    }
+
+    void animate(viewerOffsetY, 0, {
+      type: 'spring',
+      stiffness: 360,
+      damping: 32,
+    });
+  };
+
+  const handleViewerPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0) || zoomScale > 1) return;
+    if (
+      event.target instanceof Element
+      && event.target.closest('button, input, .video-controls, .photo-thumbnail-strip')
+    ) return;
+    viewerOffsetY.stop();
+    swipeStartRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      startedAt: performance.now(),
+      isVertical: false,
+    };
+  };
+
+  const handleViewerPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = swipeStartRef.current;
+    if (!gesture) return;
+    const distanceX = event.clientX - gesture.x;
+    const distanceY = event.clientY - gesture.y;
+    if (!gesture.isVertical) {
+      if (Math.abs(distanceY) < 8 || Math.abs(distanceY) <= Math.abs(distanceX)) return;
+      gesture.isVertical = true;
+    }
+    event.preventDefault();
+    viewerOffsetY.set(distanceY);
+    if (activeVideo) suppressVideoClickUntilRef.current = Date.now() + 400;
+  };
+
+  const cancelViewerSwipe = () => {
+    swipeStartRef.current = null;
+    if (viewerOffsetY.get() !== 0) {
+      void animate(viewerOffsetY, 0, {
+        type: 'spring',
+        stiffness: 360,
+        damping: 32,
+      });
     }
   };
 
@@ -611,27 +646,41 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
     <motion.div
       data-no-edge-swipe
       data-no-view-swipe
-      className="fixed inset-0 z-[11000] overflow-hidden bg-black"
-      initial={{ opacity: 1 }}
+      className="fixed inset-0 z-[11000] overflow-hidden"
+      initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.24, ease: 'easeOut' }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
     >
+      <motion.div
+        aria-hidden="true"
+        className="absolute inset-0 bg-black"
+        style={{ opacity: viewerBackdropOpacity }}
+      />
+      <motion.div
+        className="absolute inset-0 overflow-hidden"
+        style={{ y: viewerOffsetY }}
+        onPointerDown={handleViewerPointerDown}
+        onPointerMove={(event) => {
+          handleViewerPointerMove(event);
+          if (activeVideo) revealControls();
+        }}
+        onPointerUp={settleViewerSwipe}
+        onPointerCancel={cancelViewerSwipe}
+      >
       <div
         ref={carouselRef}
         onScroll={handleMainScroll}
-        onPointerMove={activeVideo ? revealControls : undefined}
         className="photo-main-carousel absolute inset-0 z-[2] flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden"
         style={{
           scrollbarWidth: 'none',
-          touchAction: 'pan-x pan-y',
+          touchAction: 'pan-x',
           WebkitOverflowScrolling: 'touch',
-          paddingTop: 'calc(env(safe-area-inset-top, 0px) + 3.5rem)',
-          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.5rem)',
+          paddingTop: 0,
+          paddingBottom: 'calc(72px + env(safe-area-inset-bottom, 0px))',
         }}
       >
         {photos.map((photo) => {
-          const frame = imageFrames[photo.id];
           const isActive = photo.id === activePhoto.id;
           return (
             <div
@@ -642,6 +691,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
               onTouchEnd={photo.type === 'video' ? undefined : handlePinchEnd}
               onTouchCancel={photo.type === 'video' ? undefined : handlePinchEnd}
               onClick={isActive && photo.type === 'video' ? () => {
+                if (Date.now() < suppressVideoClickUntilRef.current) return;
                 toggleVideoPlayback();
                 revealControls();
               } : undefined}
@@ -655,7 +705,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                 zoomAtPoint(zoomScale * (event.deltaY < 0 ? 1.12 : 0.89), event.clientX, event.clientY, event.currentTarget);
               }}
               className="relative flex h-full w-full flex-[0_0_100%] snap-center snap-always items-center justify-center overflow-visible"
-              style={{ touchAction: isActive && photo.type !== 'video' && zoomScale > 1 ? 'none' : 'pan-x pan-y' }}
+              style={{ touchAction: isActive && photo.type !== 'video' && zoomScale > 1 ? 'none' : 'pan-x' }}
             >
               {photo.type === 'video' ? (
                 <div
@@ -696,10 +746,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                         }
                       }}
                       onEnded={() => {
-                        if (isActive) {
-                          setIsVideoPlaying(false);
-                          showPlaybackIndicator();
-                        }
+                        if (isActive) setIsVideoPlaying(false);
                       }}
                       onError={() => {
                         if (isActive) setVideoPlaybackError('Could not play this video.');
@@ -707,140 +754,98 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                       aria-label={t('Video player')}
                       className="absolute inset-0 z-[2] block h-full w-full select-none object-contain"
                     />
-                    {isActive && videoFrame?.photoId === photo.id && (
-                      <>
-                        <AnimatePresence>
-                          {(!isVideoPlaying || playbackIndicator !== null) && (
-                            <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
-                              <LiquidGlass
-                                as={motion.button}
-                                key="play"
-                                type="button"
-                                aria-label={t(isVideoPlaying ? 'Pause video' : 'Play video')}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  toggleVideoPlayback();
-                                  revealControls();
-                                }}
-                                onPointerDown={(event) => event.stopPropagation()}
-                                initial={{ opacity: 0, scale: 0.72 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.82 }}
-                                transition={{ type: 'spring', stiffness: 340, damping: 26 }}
-                                radius={999}
-                                className="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]"
-                              >
-                                <Play size={27} weight="fill" />
-                              </LiquidGlass>
-                            </div>
-                          )}
-                        </AnimatePresence>
-                        <motion.div
-                          animate={{ opacity: controlsVisible ? 1 : 0 }}
-                          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                          style={{ pointerEvents: 'none' }}
-                          className="pointer-events-none absolute inset-0 z-20 text-white"
-                        >
-                          {showCloseButton && (
-                            <button
-                              type="button"
-                              aria-label={t('Close video')}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                onClose();
-                              }}
-                              onPointerDown={(event) => event.stopPropagation()}
-                              className={`${controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'} absolute right-4 top-4 flex h-11 w-11 items-center justify-center text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]`}
-                            >
-                              <X size={24} weight="bold" />
-                            </button>
-                          )}
-                          <div
-                            className="video-controls pointer-events-none absolute inset-x-5 bottom-4 mx-auto flex max-w-xl items-center gap-3 text-white"
-                            style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,.5))' }}
-                          >
-                            <button
-                              type="button"
-                              aria-label={t(isVideoPlaying ? 'Pause video' : 'Play video')}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                toggleVideoPlayback();
-                              }}
-                              onPointerDown={(event) => event.stopPropagation()}
-                              className={`${controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'} flex h-10 w-10 shrink-0 items-center justify-center text-white transition-transform active:scale-95`}
-                            >
-                              {isVideoPlaying ? <Pause size={23} weight="fill" /> : <Play size={23} weight="fill" />}
-                            </button>
-                            <span className="video-time w-10 shrink-0 text-right text-xs tabular-nums" style={{ textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
-                              {formatMediaTime(videoTime)}
-                            </span>
-                            <input
-                              type="range"
-                              aria-label={t('Seek video')}
-                              min={0}
-                              max={videoDuration || 0}
-                              step={0.1}
-                              value={Math.min(videoTime, videoDuration || 0)}
-                              style={{
-                                '--video-progress': `${videoDuration > 0
-                                  ? Math.min(100, (videoTime / videoDuration) * 100)
-                                  : 0}%`,
-                              } as React.CSSProperties}
-                              onPointerDown={(event) => {
-                                event.stopPropagation();
-                                isScrubbingRef.current = true;
-                                setIsScrubbing(true);
-                                if (controlsTimerRef.current !== null) window.clearTimeout(controlsTimerRef.current);
-                                setControlsVisible(true);
-                              }}
-                              onPointerUp={() => {
-                                isScrubbingRef.current = false;
-                                setIsScrubbing(false);
-                                revealControls();
-                              }}
-                              onPointerCancel={() => {
-                                isScrubbingRef.current = false;
-                                setIsScrubbing(false);
-                                revealControls();
-                              }}
-                              onBlur={() => {
-                                isScrubbingRef.current = false;
-                                setIsScrubbing(false);
-                                revealControls();
-                              }}
-                              onChange={(event) => {
-                                const nextTime = Number(event.currentTarget.value);
-                                setVideoTime(nextTime);
-                                if (videoRef.current) videoRef.current.currentTime = nextTime;
-                              }}
-                              onClick={(event) => event.stopPropagation()}
-                              className={`${controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'} video-scrubber min-w-0 flex-1 ${isScrubbing ? 'is-dragging' : ''}`}
-                            />
-                            <span className="video-time w-10 shrink-0 text-xs tabular-nums" style={{ textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
-                              {formatMediaTime(videoDuration)}
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={t(isVideoMuted ? 'Unmute video' : 'Mute video')}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setIsVideoMuted((muted) => !muted);
-                              }}
-                              onPointerDown={(event) => event.stopPropagation()}
-                              className={`${controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'} flex h-10 w-10 shrink-0 items-center justify-center text-white transition-transform active:scale-95`}
-                            >
-                              {isVideoMuted ? <SpeakerSlash size={21} /> : <SpeakerHigh size={21} />}
-                            </button>
-                          </div>
-                          {videoPlaybackError && (
-                            <p role="alert" className="absolute inset-x-4 bottom-16 text-center text-xs text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">
-                              {t(videoPlaybackError)}
-                            </p>
-                          )}
-                        </motion.div>
-                      </>
-                    )}
                   </div>
+                  {isActive && videoFrame?.photoId === photo.id && (
+                    <motion.div
+                      animate={{ opacity: controlsVisible ? 1 : 0 }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      style={{ pointerEvents: 'none' }}
+                      className="pointer-events-none absolute inset-0 z-20 text-white"
+                    >
+                      <div
+                        className="video-controls pointer-events-none absolute inset-x-4 bottom-3 mx-auto flex max-w-xl items-center gap-3 text-white"
+                        style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,.5))' }}
+                      >
+                        <button
+                          type="button"
+                          aria-label={t(isVideoPlaying ? 'Pause video' : 'Play video')}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            toggleVideoPlayback();
+                          }}
+                          onPointerDown={(event) => event.stopPropagation()}
+                          className={`${controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'} flex h-10 w-10 shrink-0 items-center justify-center text-white transition-transform active:scale-95`}
+                        >
+                          {isVideoPlaying ? <Pause size={23} weight="fill" /> : <Play size={23} weight="fill" />}
+                        </button>
+                        <span className="video-time w-10 shrink-0 text-right text-xs tabular-nums" style={{ textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
+                          {formatMediaTime(videoTime)}
+                        </span>
+                        <input
+                          type="range"
+                          aria-label={t('Seek video')}
+                          min={0}
+                          max={videoDuration || 0}
+                          step={0.1}
+                          value={Math.min(videoTime, videoDuration || 0)}
+                          style={{
+                            '--video-progress': `${videoDuration > 0
+                              ? Math.min(100, (videoTime / videoDuration) * 100)
+                              : 0}%`,
+                          } as React.CSSProperties}
+                          onPointerDown={(event) => {
+                            event.stopPropagation();
+                            isScrubbingRef.current = true;
+                            setIsScrubbing(true);
+                            if (controlsTimerRef.current !== null) window.clearTimeout(controlsTimerRef.current);
+                            setControlsVisible(true);
+                          }}
+                          onPointerUp={() => {
+                            isScrubbingRef.current = false;
+                            setIsScrubbing(false);
+                            revealControls();
+                          }}
+                          onPointerCancel={() => {
+                            isScrubbingRef.current = false;
+                            setIsScrubbing(false);
+                            revealControls();
+                          }}
+                          onBlur={() => {
+                            isScrubbingRef.current = false;
+                            setIsScrubbing(false);
+                            revealControls();
+                          }}
+                          onChange={(event) => {
+                            const nextTime = Number(event.currentTarget.value);
+                            setVideoTime(nextTime);
+                            if (videoRef.current) videoRef.current.currentTime = nextTime;
+                          }}
+                          onClick={(event) => event.stopPropagation()}
+                          className={`${controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'} video-scrubber min-w-0 flex-1 ${isScrubbing ? 'is-dragging' : ''}`}
+                        />
+                        <span className="video-time w-10 shrink-0 text-xs tabular-nums" style={{ textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
+                          {formatMediaTime(videoDuration)}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={t(isVideoMuted ? 'Unmute video' : 'Mute video')}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setIsVideoMuted((muted) => !muted);
+                          }}
+                          onPointerDown={(event) => event.stopPropagation()}
+                          className={`${controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'} flex h-10 w-10 shrink-0 items-center justify-center text-white transition-transform active:scale-95`}
+                        >
+                          {isVideoMuted ? <SpeakerSlash size={21} /> : <SpeakerHigh size={21} />}
+                        </button>
+                      </div>
+                      {videoPlaybackError && (
+                        <p role="alert" className="absolute inset-x-4 bottom-16 text-center text-xs text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">
+                          {t(videoPlaybackError)}
+                        </p>
+                      )}
+                    </motion.div>
+                  )}
                 </div>
               ) : (
                 <img
@@ -860,20 +865,6 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                   }}
                   draggable={false}
                 />
-              )}
-              {isActive && frame && photo.type !== 'video' && (
-                <button
-                  type="button"
-                  aria-label={t('Download photo')}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    void downloadPhoto(photo);
-                  }}
-                  disabled={downloading}
-                  className="absolute left-4 top-[calc(env(safe-area-inset-top,0px)+1rem)] z-20 flex h-11 w-11 items-center justify-center text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)] transition-transform active:scale-95 disabled:opacity-60"
-                >
-                  <DownloadSimple size={21} weight="bold" />
-                </button>
               )}
             </div>
           );
@@ -914,6 +905,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
           />
         ))}
       </div>
+      </motion.div>
     </motion.div>
   );
 };

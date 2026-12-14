@@ -13,7 +13,7 @@ import { SettingsView } from './components/settings/SettingsView';
 import tripLogo from '../trip-logo.png';
 import { useTripPresence } from './components/messages/useTripPresence';
 import { useGroupCall } from './components/messages/useGroupCall';
-import { TripOverview } from './components/trip/TripOverview';
+import { MapView } from './components/trip/MapView';
 import { TripLocationTracker } from './components/trip/TripLocationTracker';
 import { LanguageProvider } from './context/LanguageContext';
 import { useLanguage } from './context/LanguageContext';
@@ -542,7 +542,7 @@ const MainAppContent: React.FC = () => {
       return <MessagesView viewMode="plan" onlineMembers={onlineMembers} call={call} />;
     }
     if (view === 'my_trip') {
-      return <TripOverview onPhotoViewerChange={setIsPhotoViewerOpen} />;
+      return <MapView />;
     }
     return (
       <SettingsView

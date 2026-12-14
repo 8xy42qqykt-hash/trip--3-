@@ -182,7 +182,7 @@ button.liquid-glass-host:not(:disabled):active {
     flex: 0 0 100%;
     width: 100%;
     height: 32px;
-    touch-action: pan-y;
+    touch-action: none;
   }
 
   .video-controls .video-scrubber::-webkit-slider-runnable-track {
@@ -221,6 +221,10 @@ button.liquid-glass-host:not(:disabled):active {
   width: max-content;
   gap: 2px;
   color: white;
+}
+
+.map-view-leaflet .leaflet-top {
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
 }
 
 .trip-location-marker-avatar {
