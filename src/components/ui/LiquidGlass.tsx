@@ -81,7 +81,7 @@ export function LiquidGlass<T extends React.ElementType = 'div'>({
   radius = 20,
   strength = 1,
   aberration = 0.8,
-  tint = 'rgba(238,242,250,0.12)',
+  tint = 'rgba(28,28,32,0.95)',
   solid = false,
   className = '',
   refCallback,

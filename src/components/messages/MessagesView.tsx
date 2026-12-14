@@ -42,10 +42,10 @@ import { DrawGuessGame } from './DrawGuessGame';
 import { TripGameSession } from './TripGameSession';
 import { useLanguage } from '../../context/LanguageContext';
 import { CHAT_STICKERS, StickerArtwork } from './StickerArtwork';
-import tripLogo from '../../../trip-logo.png';
 import { findFirstLink } from '../../utils/links';
 import { compressVideo, MAX_VIDEO_UPLOAD_BYTES } from '../../utils/compressVideo';
 import { LiquidGlass } from '../ui/LiquidGlass';
+import { LoadingSpinner } from '../common/LoadingSpinner';
 import { TripWeatherControl } from '../trip/TripWeatherControl';
 
 interface MessagesViewProps {
@@ -236,6 +236,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   const [showMessageLoader, setShowMessageLoader] = useState(false);
   const scrollContentRef = useRef<HTMLDivElement>(null);
   const keepScrollAtBottomRef = useRef(false);
+  const activeScrollViewRef = useRef<string | null>(null);
   const latestMessagesRef = useRef(messages);
   const pendingLinkPreviewRequestsRef = useRef(new Set<string>());
   latestMessagesRef.current = messages;
@@ -577,57 +578,45 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   }, [onKeyboardStateChange]);
 
   // Auto-scroll on new messages
-  const scrollToBottom = () => {
+  const scrollToBottom = useCallback(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
       setIsAtBottom(true);
       keepScrollAtBottomRef.current = true;
     }
-  };
+  }, []);
 
   useLayoutEffect(() => {
-    if (isLoadingMessages) return;
-    scrollToBottom();
-  }, [viewMode, messages.length, isLoadingMessages]);
+    if (!currentTrip || isLoadingMessages || !scrollRef.current) return;
+    const scrollViewKey = `${currentTrip.id}:${viewMode}`;
+    const isEnteringView = activeScrollViewRef.current !== scrollViewKey;
+    if (isEnteringView) {
+      activeScrollViewRef.current = scrollViewKey;
+      keepScrollAtBottomRef.current = true;
+    }
+    if (isEnteringView || keepScrollAtBottomRef.current) scrollToBottom();
+  }, [currentTrip?.id, isLoadingMessages, messages.length, scrollToBottom, viewMode]);
 
   useEffect(() => {
-    if (isFilteredView || isGamesView || isLoadingMessages || !scrollRef.current || !scrollContentRef.current) return;
-    keepScrollAtBottomRef.current = true;
+    if (!currentTrip || isLoadingMessages || !scrollRef.current || !scrollContentRef.current) return;
     const scrollAfterLayout = () => {
       if (keepScrollAtBottomRef.current) scrollToBottom();
     };
     const observer = new ResizeObserver(scrollAfterLayout);
     observer.observe(scrollRef.current);
     observer.observe(scrollContentRef.current);
-    return () => {
-      keepScrollAtBottomRef.current = false;
-      observer.disconnect();
-    };
-  }, [isFilteredView, isGamesView, isLoadingMessages, viewMode]);
-
-  useEffect(() => {
-    if (!isGamesView || isLoadingMessages || !scrollRef.current || !scrollContentRef.current) return;
-    keepScrollAtBottomRef.current = true;
-    const scrollAfterLayout = () => {
-      if (keepScrollAtBottomRef.current) scrollToBottom();
-    };
-    const observer = new ResizeObserver(scrollAfterLayout);
-    observer.observe(scrollRef.current);
-    observer.observe(scrollContentRef.current);
-    const firstFrame = window.requestAnimationFrame(scrollAfterLayout);
-    const secondFrame = window.requestAnimationFrame(scrollAfterLayout);
-    const settleTimer = window.setTimeout(() => {
+    let firstFrame = 0;
+    let secondFrame = 0;
+    firstFrame = window.requestAnimationFrame(() => {
       scrollAfterLayout();
-      keepScrollAtBottomRef.current = false;
-    }, 1800);
+      secondFrame = window.requestAnimationFrame(scrollAfterLayout);
+    });
     return () => {
-      keepScrollAtBottomRef.current = false;
       observer.disconnect();
       window.cancelAnimationFrame(firstFrame);
       window.cancelAnimationFrame(secondFrame);
-      window.clearTimeout(settleTimer);
     };
-  }, [isGamesView, isLoadingMessages, messages.length]);
+  }, [currentTrip?.id, isLoadingMessages, scrollToBottom, viewMode]);
 
   useEffect(() => {
     if (isLoadingMessages) {
@@ -1372,7 +1361,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
     const atBottom = element.scrollHeight - element.clientHeight - element.scrollTop <= 72;
     setIsTitleCollapsed(element.scrollTop > 40);
     setIsAtBottom(atBottom);
-    if (!atBottom) keepScrollAtBottomRef.current = false;
+    keepScrollAtBottomRef.current = atBottom;
   };
 
   // Filter mention candidate members
@@ -1477,22 +1466,29 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
       {/* Top Header - Trip Title & Exit Button (Extended cleanly through top danger zone) */}
       <div
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
-        className={`fixed inset-x-0 top-0 isolate w-full bg-black ${selectedMedia ? 'z-[11010]' : 'z-20'}`}
+        className={`fixed inset-x-0 top-0 isolate w-full ${selectedMedia ? 'z-[11010]' : 'z-20'}`}
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 -top-8 -bottom-16 z-0"
+          style={{
+            backgroundImage: 'linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0) 100%)',
+          }}
+        />
         <div className="relative z-10 h-14 w-full flex items-center justify-between px-3.5">
           {!isFilteredView && !isGamesView ? (
             <button
               type="button"
               onClick={exitTrip}
-              className="flex items-center gap-1 text-[#0A84FF] text-sm font-semibold active:opacity-70 cursor-pointer -ml-1 py-1 px-2 rounded-lg"
+              className="flex h-11 w-[112px] shrink-0 items-center gap-1 text-[#0A84FF] text-sm font-semibold active:opacity-70 cursor-pointer -ml-1 py-1 px-2 rounded-lg"
               title={t('Return to Trips')}
             >
               <CaretLeft size={20} weight="bold" />
               <span>{t('Trips')}</span>
             </button>
-          ) : <div className="w-14" />}
+          ) : <div className="w-[112px] shrink-0" />}
 
-          <div className="flex max-w-[220px] flex-col items-center truncate text-center">
+          <div className="flex min-w-0 max-w-[220px] flex-1 flex-col items-center truncate text-center">
             <span className={`truncate text-base font-bold tracking-tight text-white transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               isTitleCollapsed ? 'translate-y-0 scale-100 opacity-100' : 'pointer-events-none translate-y-2 scale-95 opacity-0'
             }`}>
@@ -1502,7 +1498,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           </div>
 
           {!isFilteredView && !isGamesView ? (
-            <div className="flex w-[108px] items-center justify-end gap-1">
+            <div className="flex w-[112px] shrink-0 items-center justify-end gap-1">
               {!selectedMedia && <TripWeatherControl />}
               <LiquidGlass
                 as="button"
@@ -1525,13 +1521,13 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                 radius={999}
                 solid
                 tint="#0A84FF"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-white transition-transform duration-200 ease-out active:scale-95"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-200 ease-out active:scale-95"
                 style={{ border: '1px solid rgba(255,255,255,0.10)' }}
               >
                 {selectedMedia ? <X size={20} weight="bold" /> : <Phone size={20} weight="fill" />}
               </LiquidGlass>
             </div>
-          ) : <div className="w-14" />}
+          ) : <div className="w-[112px] shrink-0" />}
         </div>
       </div>
 
@@ -1565,8 +1561,6 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
         <div
           ref={scrollContentRef}
           onClick={handleEmptySpaceTap}
-          onTouchStart={() => { keepScrollAtBottomRef.current = false; }}
-          onWheel={() => { keepScrollAtBottomRef.current = false; }}
           className="flex min-h-full flex-col justify-start px-4"
           style={{
             paddingTop: `calc(3.5rem + env(safe-area-inset-top, 0px) + ${hasOpenPolls ? '6rem' : '0.75rem'})`,
@@ -1666,18 +1660,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           transition={{ duration: 0.4, ease: 'easeOut' }}
           className="pointer-events-none absolute inset-0 z-[25] flex items-center justify-center bg-black"
         >
-          <motion.img
-            src={tripLogo}
-            alt={t('Trip')}
-            initial={{ scale: 0.92, opacity: 1 }}
-            animate={messageRevealPhase === 'loading'
-              ? { scale: [0.92, 1.04, 0.96, 1.04], opacity: 1 }
-              : { scale: 3.6, opacity: 0 }}
-            transition={messageRevealPhase === 'loading'
-              ? { duration: 0.9, repeat: Infinity, ease: 'easeInOut' }
-              : { duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-            className="h-16 w-16 object-contain"
-          />
+          <LoadingSpinner size={56} />
         </motion.div>
       )}
 
@@ -2151,14 +2134,11 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           )}
 
           <div className="flex min-w-0 flex-1 flex-col">
-            {/* Floating Pill Input Box - expands UPWARDS */}
+            {/* Floating message composer */}
             <LiquidGlass
               radius={23}
-              className={`relative flex min-w-0 items-start min-h-[46px] rounded-[23px] px-3.5 py-0.5 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                isComposerFocused
-                  ? 'scale-[1.015] ring-2 ring-[#0A84FF]/35 shadow-[0_0_18px_rgba(10,132,255,0.16)]'
-                  : 'scale-100 ring-0'
-              }`}
+              className="relative flex min-w-0 items-start min-h-[46px] rounded-[23px] px-3.5 py-0.5"
+              style={{ border: 'none' }}
             >
               {composerMode === 'grocery_list' && (
                 <div className="absolute left-3.5 top-[15px] z-10 flex flex-col" aria-label={t('Draft grocery item checkboxes')}>
@@ -2248,7 +2228,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
             <LiquidGlass
               as="button"
               radius={999}
-              tint="rgba(10,132,255,0.9)"
+              tint="rgba(10,132,255,0.95)"
               type="submit"
               disabled={
                 (!inputText.trim() && !pendingMedia)

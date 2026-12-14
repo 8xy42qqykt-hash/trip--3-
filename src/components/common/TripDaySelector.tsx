@@ -46,7 +46,7 @@ export const TripDaySelector: React.FC<TripDaySelectorProps> = ({
             style={{
               backdropFilter: 'blur(32px) saturate(190%)',
               WebkitBackdropFilter: 'blur(32px) saturate(190%)',
-              backgroundColor: 'rgba(24, 24, 28, 0.92)',
+              backgroundColor: 'rgba(24, 24, 28, 0.95)',
             }}
             className="absolute left-0 top-full mt-1.5 z-50 w-64 max-h-80 overflow-y-auto border border-white/[0.12] rounded-[24px] p-2 shadow-[0_16px_40px_rgba(0,0,0,0.6)]"
           >

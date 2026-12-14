@@ -191,7 +191,7 @@ export const ReactionPicker: React.FC<ReactionPickerProps> = ({
             width: `${actualBarWidth}px`,
             backdropFilter: 'blur(32px) saturate(190%)',
             WebkitBackdropFilter: 'blur(32px) saturate(190%)',
-            backgroundColor: 'rgba(28, 28, 32, 0.94)',
+            backgroundColor: 'rgba(28, 28, 32, 0.95)',
           }}
           className="absolute h-13 px-3 flex items-center justify-between border border-white/[0.04] rounded-full shadow-[0_12px_40px_rgba(0,0,0,0.6)] pointer-events-auto"
         >
@@ -244,7 +244,7 @@ export const ReactionPicker: React.FC<ReactionPickerProps> = ({
             width: `${actualMenuWidth}px`,
             backdropFilter: 'blur(32px) saturate(190%)',
             WebkitBackdropFilter: 'blur(32px) saturate(190%)',
-            backgroundColor: 'rgba(28, 28, 32, 0.94)',
+            backgroundColor: 'rgba(28, 28, 32, 0.95)',
           }}
           className="absolute border border-white/[0.04] rounded-[22px] p-2 shadow-[0_16px_48px_rgba(0,0,0,0.6)] flex flex-col pointer-events-auto"
         >

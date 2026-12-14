@@ -197,7 +197,7 @@ const LinkPreview: React.FC<{
           </div>
         )}
         {brand && image && !imageFailed && (
-          <span className="absolute left-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white shadow-lg backdrop-blur-sm">
+          <span className="absolute left-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-black/95 text-white shadow-lg backdrop-blur-sm">
             <brand.Icon size={21} weight="fill" />
           </span>
         )}
@@ -1016,7 +1016,7 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
                 }}
                 className="flex items-center gap-1 rounded-full border border-white/[0.04] px-2 py-0.5 shadow-[0_4px_12px_rgba(0,0,0,0.3)] select-none animate-calm-fade-in"
                 style={{
-                  background: 'rgba(30, 30, 35, 0.92)',
+                  background: 'rgba(30, 30, 35, 0.95)',
                   backdropFilter: 'blur(20px) saturate(180%)',
                   WebkitBackdropFilter: 'blur(20px) saturate(180%)',
                 }}

@@ -467,7 +467,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   return (
     <CollapsingHeaderLayout title={t('Settings')} showScrolledBorder={false} animateContentEntrance>
       <div className="space-y-5 pt-2 pb-24">
-        <div className="flex flex-col items-center rounded-3xl bg-[#1c1c1e] px-4 py-5 text-center">
+        <div className="flex flex-col items-center pb-3 text-center">
           <div className="relative mb-3">
             <Avatar
               name={profile?.display_name}
@@ -546,17 +546,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
 
-        <div className="space-y-5">
-          <section>
-            <h3 className="mb-2 px-4 text-xs font-semibold uppercase tracking-wide text-slate-400">{t('Trip')}</h3>
-            <div className="overflow-hidden rounded-2xl bg-[#1c1c1e] divide-y divide-white/[0.08]">
-              <div className="px-4 py-3"><NotificationPermissionButton /></div>
-              <div className="px-4 py-3"><LocationSharingToggle tripId={currentTrip.id} userId={user?.id} /></div>
-            </div>
-          </section>
-          <section>
-            <h3 className="mb-2 px-4 text-xs font-semibold uppercase tracking-wide text-slate-400">{t('Second navigation tab')}</h3>
-            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#1c1c1e] p-1.5">
+        <div className="overflow-hidden rounded-2xl bg-[#1c1c1e] divide-y divide-white/[0.08]">
+          <div className="px-4 py-3"><NotificationPermissionButton /></div>
+          <div className="px-4 py-3"><LocationSharingToggle tripId={currentTrip.id} userId={user?.id} /></div>
+          <div className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-3">
+            <span className="text-sm font-medium text-white">{t('Second navigation tab')}</span>
+            <div className="flex gap-1 rounded-full bg-[#2b2b30] p-1">
               {([
                 { value: 'games', label: t('Games') },
                 { value: 'groceries', label: t('Groceries') },
@@ -566,7 +561,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   aria-pressed={secondaryTab === option.value}
                   onClick={() => onSecondaryTabChange?.(option.value)}
-                  className={`min-h-11 rounded-xl px-3 text-sm font-semibold transition-colors ${
+                  className={`min-h-9 rounded-full px-3 text-xs font-semibold transition-colors ${
                     secondaryTab === option.value ? 'bg-[#0A84FF] text-white' : 'text-slate-300 hover:bg-white/[0.06]'
                   }`}
                 >
@@ -574,9 +569,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </button>
               ))}
             </div>
-          </section>
-          <section>
-            <h3 className="mb-2 px-4 text-xs font-semibold uppercase tracking-wide text-slate-400">{t('Language')}</h3>
+          </div>
+          <div className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-2">
+            <span className="text-sm font-medium text-white">{t('Language')}</span>
             <div className="relative">
               <button
                 ref={languageButtonRef}
@@ -595,21 +590,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onKeyDown={(event) => {
                   if (event.key === 'Escape') setIsLanguageMenuOpen(false);
                 }}
-                className="flex min-h-12 w-full items-center justify-between rounded-2xl bg-[#1c1c1e] px-4 text-left text-sm font-semibold text-white transition-colors hover:bg-[#26262a] active:bg-[#2b2b30]"
+                className="flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-medium text-[#70baff] transition-colors hover:bg-white/[0.06] active:bg-white/[0.1]"
               >
                 <span>{language === 'fi' ? 'Suomi' : 'English'}</span>
                 <CaretDown
-                  size={18}
+                  size={16}
                   weight="bold"
                   className={`text-slate-400 transition-transform duration-200 ${isLanguageMenuOpen ? 'rotate-180' : ''}`}
                 />
               </button>
             </div>
-          </section>
+          </div>
         </div>
-        {isOwner && <section className="space-y-3 rounded-2xl bg-[#1c1c1e] p-4">
+        {isOwner && <section className="space-y-3 border-b border-white/[0.08] py-4">
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">{t('Invite people')}</h3>
+            <h3 className="text-base font-semibold text-white">{t('Invite people')}</h3>
           </div>
           <textarea
             value={inviteEmails}
@@ -618,7 +613,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             rows={2}
             inputMode="email"
             autoCapitalize="none"
-            className="w-full resize-none rounded-2xl border border-white/[0.08] bg-[#242428] px-4 py-3 text-[16px] text-white outline-none placeholder:text-slate-500"
+            className="w-full resize-none rounded-xl bg-[#1c1c1e] px-4 py-3 text-[16px] text-white outline-none placeholder:text-slate-500"
           />
           <button
             type="button"
@@ -631,7 +626,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {inviteStatus && <p role="status" className="text-xs text-slate-300">{t(inviteStatus)}</p>}
           {sentInvitations.length > 0 && (
             <div className="space-y-2 pt-1">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-slate-400">{t('Pending invitations')}</h4>
+              <h4 className="text-sm font-semibold text-slate-300">{t('Pending invitations')}</h4>
               {sentInvitations.map((invitation) => (
                 <div key={invitation.id} className="flex min-h-12 items-center gap-2 rounded-xl bg-[#2b2b30] px-3 py-2">
                   <span className="min-w-0 flex-1 truncate text-sm text-white">{invitation.email}</span>
@@ -643,12 +638,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           )}
         </section>}
         {/* Trip Info & Invite Code - Clean row */}
-        <div className="space-y-2 rounded-2xl bg-[#1c1c1e] p-4">
-          <div className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            {t('Invite Code')}
-          </div>
-          <div className="flex items-center justify-between gap-3 px-1 pt-1">
+        {currentTrip.invite_code && <div className="border-b border-white/[0.08] py-4">
+          <div className="flex items-center justify-between gap-3">
             <div>
+              <p className="mb-1 text-sm font-medium text-slate-400">{t('Invite Code')}</p>
               <span className="text-2xl font-mono font-extrabold tracking-widest text-white">
                 {currentTrip.invite_code}
               </span>
@@ -671,15 +664,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               )}
             </button>
           </div>
-        </div>
+        </div>}
 
         {/* Owner Trip Details Editor - Clean without border panels */}
         {isOwner && (
-          <div className="space-y-3 rounded-2xl bg-[#1c1c1e] p-4">
-            <div className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <div className="space-y-3 border-b border-white/[0.08] py-4">
+            <div className="text-base font-semibold text-white">
               {t('Trip Details (Owner)')}
             </div>
-            <div className="space-y-3 px-1">
+            <div className="space-y-3">
               <div>
                 <label className="text-xs font-medium text-slate-400 block mb-1">
                   {t('Trip Name')}
@@ -689,14 +682,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={tripName}
                   onChange={(e) => setTripName(e.target.value)}
                   placeholder={t('e.g. Hawaii Summer 2026')}
-                  className="h-12 w-full rounded-2xl border border-white/[0.08] bg-[#242428] px-4 text-[16px] text-white outline-none"
+                  className="h-12 w-full rounded-xl bg-[#1c1c1e] px-4 text-[16px] text-white outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setActiveDatePicker('start')}
-                  className="flex h-12 items-center justify-between rounded-2xl border border-white/[0.08] bg-[#242428] px-4 text-left transition-colors active:bg-[#303035]"
+                  className="flex h-12 items-center justify-between rounded-xl bg-[#1c1c1e] px-4 text-left transition-colors active:bg-[#303035]"
                 >
                   <div className="truncate">
                     <span className="text-[10px] text-slate-400 block leading-tight">{t('Start Date')}</span>
@@ -709,7 +702,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveDatePicker('end')}
-                  className="flex h-12 items-center justify-between rounded-2xl border border-white/[0.08] bg-[#242428] px-4 text-left transition-colors active:bg-[#303035]"
+                  className="flex h-12 items-center justify-between rounded-xl bg-[#1c1c1e] px-4 text-left transition-colors active:bg-[#303035]"
                 >
                   <div className="truncate">
                     <span className="text-[10px] text-slate-400 block leading-tight">{t('End Date')}</span>
@@ -753,11 +746,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
 
         {/* Members - Clean divided list with Long-Click & Tap interactions */}
-        <div className="overflow-hidden rounded-2xl bg-[#1c1c1e]">
-          <div className="flex items-center justify-between px-4 pb-2 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            <span>{t('Members')} ({tripMembers.length})</span>
-          </div>
-          <div className="divide-y divide-white/[0.08]">
+        {tripMembers.length > 0 && <section>
+          <h3 className="mb-2 text-base font-semibold text-white">{t('Members')} ({tripMembers.length})</h3>
+          <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
             {tripMembers.map((m) => (
               <div
                 key={m.user_id}
@@ -765,7 +756,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onPointerUp={handleMemberPointerUp}
                 onPointerCancel={handleMemberPointerUp}
                 onClick={() => handleMemberClick(m)}
-                className="flex min-h-[60px] cursor-pointer items-center justify-between px-4 py-2.5 transition-colors hover:bg-white/[0.04] active:bg-white/[0.07]"
+                className="flex min-h-[60px] cursor-pointer items-center justify-between py-2.5 transition-colors hover:bg-white/[0.04] active:bg-white/[0.07]"
                 title={t('Tap or hold for member profile')}
               >
                 <div className="flex items-center gap-3">
@@ -798,20 +789,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             ))}
           </div>
-        </div>
+        </section>}
 
         {/* Install App */}
-        <div className="flex justify-center rounded-2xl bg-[#1c1c1e] p-4">
-          <PWAInstallPrompt />
-        </div>
+        <PWAInstallPrompt />
 
         {/* Update App */}
-        <div className="space-y-2 pt-2">
+        <div className="space-y-2 border-y border-white/[0.08] py-2">
           <button
             type="button"
             onClick={() => void handleAppUpdate()}
             disabled={isCheckingForUpdate}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#1c1c1e] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#26262a] active-press disabled:opacity-60"
+            className="flex h-12 w-full items-center gap-2 px-2 text-left text-sm font-semibold text-[#70baff] transition-colors hover:bg-white/[0.04] active-press disabled:opacity-60"
           >
             <ArrowClockwise size={18} weight="bold" className={isCheckingForUpdate ? 'animate-spin' : ''} />
             <span>{t('Update App')}</span>
@@ -820,11 +809,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* Sign Out */}
-        <div className="rounded-2xl bg-red-500/[0.08] p-2 pb-6">
+        <div className="pb-6">
           <button
             type="button"
             onClick={signOut}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-red-400 active-press cursor-pointer transition-colors hover:bg-red-500/[0.08]"
+            className="flex h-12 w-full items-center gap-2 px-2 text-sm font-semibold text-red-400 active-press cursor-pointer transition-colors hover:bg-red-500/[0.08]"
           >
             <SignOut size={18} weight="bold" />
             <span>{t('Sign Out')}</span>

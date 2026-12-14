@@ -68,7 +68,7 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
         style={{
           backdropFilter: 'blur(32px) saturate(190%)',
           WebkitBackdropFilter: 'blur(32px) saturate(190%)',
-          backgroundColor: 'rgba(24, 24, 28, 0.90)',
+          backgroundColor: 'rgba(24, 24, 28, 0.95)',
         }}
         className="relative z-10 w-full max-w-xs border border-white/[0.12] rounded-[28px] p-5 shadow-[0_12px_40px_rgba(0,0,0,0.6)] animate-pop-in"
       >

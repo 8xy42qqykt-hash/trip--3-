@@ -130,7 +130,7 @@ export const TripWeatherControl: React.FC = () => {
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
-        className="flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 active:bg-white/15"
+        className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 active:bg-white/15"
       >
         <ConditionIcon
           size={19}

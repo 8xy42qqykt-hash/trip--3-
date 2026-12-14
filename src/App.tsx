@@ -10,7 +10,7 @@ import { BottomTabBar, TabKey } from './components/navigation/BottomTabBar';
 import { MessagesView } from './components/messages/MessagesView';
 import { CallOverlay } from './components/messages/CallOverlay';
 import { SettingsView } from './components/settings/SettingsView';
-import tripLogo from '../trip-logo.png';
+import { LoadingSpinner } from './components/common/LoadingSpinner';
 import { useTripPresence } from './components/messages/useTripPresence';
 import { useGroupCall } from './components/messages/useGroupCall';
 import { MapView } from './components/trip/MapView';
@@ -556,8 +556,8 @@ const MainAppContent: React.FC = () => {
   // Splash screen until session resolves
   if (isLoading && !isForcedReady) {
     return (
-      <div className="fixed inset-0 w-full h-full flex items-center justify-center bg-black">
-        <img src={tripLogo} alt="Trip" className="w-16 h-16 object-contain animate-pulse" />
+      <div className="fixed inset-0 w-full flex items-center justify-center bg-black" role="status" aria-label={t('Loading...')}>
+        <LoadingSpinner />
       </div>
     );
   }
@@ -687,18 +687,7 @@ const MainAppContent: React.FC = () => {
           className="pointer-events-none fixed inset-0 z-[20000] flex items-center justify-center bg-black"
           aria-hidden="true"
         >
-          <motion.img
-            src={tripLogo}
-            alt=""
-            initial={{ scale: 1 }}
-            animate={{ scale: [1, 0.78, 1, 4.4], opacity: [1, 1, 1, 0] }}
-            transition={{
-              duration: 1.2,
-              times: [0, 0.18, 0.38, 1],
-              ease: [0.16, 1, 0.3, 1],
-            }}
-            className="h-16 w-16 object-contain"
-          />
+          <LoadingSpinner size={56} />
         </motion.div>
       )}
       {activeTab === 'messages' && (call.activeCall || call.incomingCall) && (

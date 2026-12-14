@@ -76,7 +76,7 @@ export const PinnedPolls: React.FC<PinnedPollsProps> = ({
             backdropFilter: 'blur(28px) saturate(190%)',
             WebkitBackdropFilter: 'blur(28px) saturate(190%)',
           }}
-          className="pointer-events-auto w-full max-w-lg mx-auto bg-[#1e1e22]/90 border border-white/[0.12] rounded-[24px] p-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.5)] transition-all duration-300 ease-out select-none"
+          className="pointer-events-auto w-full max-w-lg mx-auto bg-[#1e1e22]/95 border border-white/[0.12] rounded-[24px] p-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.5)] transition-all duration-300 ease-out select-none"
         >
           {/* Header Bar */}
           <div
