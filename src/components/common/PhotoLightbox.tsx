@@ -8,6 +8,7 @@ export interface LightboxPhoto {
   id: string;
   url: string;
   type?: 'image' | 'video';
+  thumbnailUrl?: string | null;
 }
 
 interface ImageFrame {
@@ -31,6 +32,9 @@ interface PhotoLightboxProps {
   imageUrl?: string;
   onClose: () => void;
   showCloseButton?: boolean;
+  viewerOffsetX?: MotionValue<number>;
+  viewerOffsetY?: MotionValue<number>;
+  onVideoPosterReady?: (photoId: string, poster: Blob) => void | Promise<void>;
 }
 
 function getThumbnailUrl(url: string) {
@@ -54,9 +58,15 @@ interface PhotoThumbnailProps {
   photo: LightboxPhoto;
   onClick: () => void;
   registerMotionValue: (id: string, value: MotionValue<number>) => () => void;
+  onVideoPosterReady?: (photoId: string, poster: Blob) => void | Promise<void>;
 }
 
-const PhotoThumbnail: React.FC<PhotoThumbnailProps> = ({ photo, onClick, registerMotionValue }) => {
+const PhotoThumbnail: React.FC<PhotoThumbnailProps> = ({
+  photo,
+  onClick,
+  registerMotionValue,
+  onVideoPosterReady,
+}) => {
   const [source, setSource] = useState(() => photo.type === 'video' ? '' : getThumbnailUrl(photo.url));
   const distance = useMotionValue(1);
   const scale = useTransform(distance, (value) => 1 - 0.3 * Math.min(1, Math.abs(value)));
@@ -75,7 +85,12 @@ const PhotoThumbnail: React.FC<PhotoThumbnailProps> = ({ photo, onClick, registe
     >
       {photo.type === 'video' ? (
         <span className="relative block h-full w-full overflow-hidden bg-black/50">
-          <VideoFramePreview url={photo.url} className="h-full w-full object-cover" />
+          <VideoFramePreview
+            url={photo.url}
+            posterUrl={photo.thumbnailUrl}
+            onPosterReady={(poster) => onVideoPosterReady?.(photo.id, poster)}
+            className="h-full w-full object-cover"
+          />
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <Play size={16} weight="fill" className="text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]" />
           </span>
@@ -122,6 +137,9 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   imageUrl,
   onClose,
   showCloseButton = true,
+  viewerOffsetX: suppliedViewerOffsetX,
+  viewerOffsetY: suppliedViewerOffsetY,
+  onVideoPosterReady,
 }) => {
   const { t } = useLanguage();
   const fallbackPhotos: LightboxPhoto[] = imageUrl ? [{ id: imageUrl, url: imageUrl }] : [];
@@ -157,8 +175,10 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   const isScrubbingRef = useRef(false);
   const mainScrollFrameRef = useRef(0);
   const thumbnailMotionsRef = useRef(new Map<string, MotionValue<number>>());
-  const viewerOffsetY = useMotionValue(0);
-  const viewerOffsetX = useMotionValue(0);
+  const localViewerOffsetY = useMotionValue(0);
+  const localViewerOffsetX = useMotionValue(0);
+  const viewerOffsetY = suppliedViewerOffsetY || localViewerOffsetY;
+  const viewerOffsetX = suppliedViewerOffsetX || localViewerOffsetX;
   const viewerBackdropOpacity = useTransform(
     viewerOffsetY,
     (offset) => Math.max(0, 1 - Math.abs(offset) / Math.max(1, window.innerHeight)),
@@ -633,7 +653,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
           touchAction: 'pan-x',
           WebkitOverflowScrolling: 'touch',
           paddingTop: 0,
-          paddingBottom: 'calc(72px + env(safe-area-inset-bottom, 0px))',
+          paddingBottom: 'calc(72px + var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px)))',
         }}
       >
         {photos.map((photo) => {
@@ -677,6 +697,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                     <video
                       ref={isActive ? videoRef : undefined}
                       src={photo.url}
+                      poster={photo.thumbnailUrl || undefined}
                       playsInline
                       preload={isActive ? 'metadata' : 'none'}
                       muted={isVideoMuted}
@@ -710,6 +731,14 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                       aria-label={t('Video player')}
                       className="absolute inset-0 z-[2] block h-full w-full select-none object-contain"
                     />
+                    {isActive && !isVideoPlaying && (
+                      <VideoFramePreview
+                        url={photo.url}
+                        posterUrl={photo.thumbnailUrl}
+                        onPosterReady={(poster) => onVideoPosterReady?.(photo.id, poster)}
+                        className="pointer-events-none absolute inset-0 z-[3] h-full w-full bg-black object-contain"
+                      />
+                    )}
                   </div>
                   {isActive && videoFrame?.photoId === photo.id && (
                     <motion.div
@@ -719,7 +748,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                       className="pointer-events-none absolute inset-0 z-20 text-white"
                     >
                       <div
-                        className="video-controls pointer-events-none absolute inset-x-4 bottom-[calc(72px+env(safe-area-inset-bottom,0px)+8px)] mx-auto flex max-w-xl items-center gap-3 text-white"
+                        className="video-controls pointer-events-none absolute inset-x-4 bottom-[calc(72px+var(--app-safe-area-bottom,env(safe-area-inset-bottom,0px))+8px)] mx-auto flex max-w-xl items-center gap-3 text-white"
                         style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,.5))' }}
                       >
                         <button
@@ -796,7 +825,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                         </button>
                       </div>
                       {videoPlaybackError && (
-                        <p role="alert" className="absolute inset-x-4 bottom-[calc(72px+env(safe-area-inset-bottom,0px)+162px)] text-center text-xs text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">
+                        <p role="alert" className="absolute inset-x-4 bottom-[calc(72px+var(--app-safe-area-bottom,env(safe-area-inset-bottom,0px))+162px)] text-center text-xs text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">
                           {t(videoPlaybackError)}
                         </p>
                       )}
@@ -846,9 +875,9 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
         style={{
           scrollbarWidth: 'none',
           WebkitOverflowScrolling: 'touch',
-          height: 'calc(72px + env(safe-area-inset-bottom, 0px))',
+          height: 'calc(72px + var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px)))',
           paddingInline: 'calc(50vw - 24px)',
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          paddingBottom: 'var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px))',
           touchAction: 'pan-x',
         }}
       >
@@ -858,6 +887,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
             photo={photo}
             onClick={() => selectThumbnail(photo.id)}
             registerMotionValue={registerMotionValue}
+            onVideoPosterReady={onVideoPosterReady}
           />
         ))}
       </div>

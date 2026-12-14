@@ -128,7 +128,7 @@ const TripCountdownOverlay: React.FC<{
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.4, ease: 'easeOut' }}
-              style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 2rem)' }}
+              style={{ bottom: 'calc(var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px)) + 2rem)' }}
               className="fixed left-0 right-0 text-center text-sm font-medium text-white/70"
             >
               {t('Click anywhere to enter')}
@@ -653,7 +653,7 @@ const MainAppContent: React.FC = () => {
             exit={{ opacity: 0, y: -12, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
             role="status"
-            className="fixed left-3 right-3 top-[calc(env(safe-area-inset-top,0px)+0.75rem)] z-[14000] mx-auto flex max-w-lg items-center gap-3 rounded-2xl border border-white/10 bg-[#202024]/95 p-3.5 text-white shadow-2xl backdrop-blur-xl"
+            className="fixed left-3 right-3 top-[calc(var(--app-safe-area-top,env(safe-area-inset-top,0px))+0.75rem)] z-[14000] mx-auto flex max-w-lg items-center gap-3 rounded-2xl border border-white/10 bg-[#202024]/95 p-3.5 text-white shadow-2xl backdrop-blur-xl"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0A84FF]/15 text-[#0A84FF]">
               <GameController size={22} weight="fill" />

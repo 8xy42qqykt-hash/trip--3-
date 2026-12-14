@@ -1,6 +1,6 @@
 import React, { useCallback, useLayoutEffect, useRef, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 import {
   ArrowUp,
   Plus,
@@ -34,7 +34,7 @@ import { BottomSheet } from '../common/BottomSheet';
 import { PhotoLightbox } from '../common/PhotoLightbox';
 import { CustomScrollArea } from '../common/CustomScrollArea';
 import { formatMessageDaySeparator, formatTripDate } from '../../utils/date';
-import { supabase, uploadAsset } from '../../lib/supabase';
+import { isCloudActive, supabase, uploadAsset } from '../../lib/supabase';
 import { OnlineTripMember } from './useTripPresence';
 import { GroupCallManager } from './useGroupCall';
 import { useTripLocations } from '../trip/useTripLocations';
@@ -48,6 +48,7 @@ import { LiquidGlass } from '../ui/LiquidGlass';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { VideoFramePreview } from '../common/VideoFramePreview';
 import { TripWeatherControl } from '../trip/TripWeatherControl';
+import { createVideoPoster } from '../../utils/videoPoster';
 
 interface MessagesViewProps {
   isActive?: boolean;
@@ -206,6 +207,10 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   const [isPollSheetOpen, setIsPollSheetOpen] = useState(false);
   const [isStickerPickerOpen, setIsStickerPickerOpen] = useState(false);
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
+  const mediaViewerOffsetX = useMotionValue(0);
+  const mediaViewerOffsetY = useMotionValue(0);
+  const [videoThumbnailUrls, setVideoThumbnailUrls] = useState<Record<string, string>>({});
+  const videoThumbnailTasksRef = useRef(new Map<string, Promise<void>>());
   const [isCallMenuOpen, setIsCallMenuOpen] = useState(false);
   const callButtonRef = useRef<HTMLElement>(null);
   const [callMenuPosition, setCallMenuPosition] = useState<PopupPosition | null>(null);
@@ -243,6 +248,74 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   const latestMessagesRef = useRef(messages);
   const pendingLinkPreviewRequestsRef = useRef(new Set<string>());
   latestMessagesRef.current = messages;
+
+  useEffect(() => {
+    if (!currentTrip || !user || !supabase || !isCloudActive || !isActive) {
+      setVideoThumbnailUrls({});
+      return;
+    }
+
+    let cancelled = false;
+    const client = supabase;
+    const tripId = currentTrip.id;
+    void (async () => {
+      const { data, error } = await client
+        .from('message_video_thumbnails')
+        .select('message_id, thumbnail_url')
+        .eq('trip_id', tripId);
+      if (error) {
+        console.error('Could not load saved video thumbnails:', error);
+        return;
+      }
+      if (cancelled) return;
+      setVideoThumbnailUrls(Object.fromEntries(
+        (data || []).map((row: { message_id: string; thumbnail_url: string }) => [
+          row.message_id,
+          row.thumbnail_url,
+        ]),
+      ));
+    })().catch((error: unknown) => {
+      console.error('Could not load saved video thumbnails:', error);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentTrip?.id, isActive, user]);
+
+  const persistVideoThumbnail = useCallback(async (messageId: string, poster: Blob) => {
+    const tripId = currentTrip?.id;
+    const client = supabase;
+    if (!tripId || !user || !client || !isCloudActive || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(messageId)) return;
+
+    const existingTask = videoThumbnailTasksRef.current.get(messageId);
+    if (existingTask) return existingTask;
+
+    const task = (async () => {
+      const posterFile = new File([poster], 'video-thumbnail.jpg', { type: poster.type || 'image/jpeg' });
+      const thumbnailUrl = await uploadAsset(posterFile, `video-thumbnails/${tripId}`, {
+        allowDataUrlFallback: false,
+      });
+      const { error } = await client
+        .from('message_video_thumbnails')
+        .upsert({
+          message_id: messageId,
+          trip_id: tripId,
+          thumbnail_url: thumbnailUrl,
+          created_by: user.id,
+        }, { onConflict: 'message_id' });
+      if (error) throw error;
+      setVideoThumbnailUrls((current) => ({ ...current, [messageId]: thumbnailUrl }));
+    })();
+
+    videoThumbnailTasksRef.current.set(messageId, task);
+    try {
+      await task;
+    } catch (error) {
+      videoThumbnailTasksRef.current.delete(messageId);
+      throw error;
+    }
+  }, [currentTrip?.id, user]);
 
   const measurePlusMenuPosition = useCallback(() => {
     const button = plusButtonRef.current;
@@ -933,10 +1006,16 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
       : window.setTimeout(() => setIsSending(true), 250);
     try {
       if (pendingMedia && mediaFile) {
+        let mediaMetadata: Message['metadata'];
+        if (pendingMedia.type === 'video') {
+          const posterFile = await createVideoPoster(mediaFile);
+          const videoThumbnailUrl = await uploadAsset(posterFile, `video-thumbnails/${currentTrip?.id || 'local'}`);
+          mediaMetadata = { videoThumbnailUrl };
+        }
         const mediaUrl = await uploadAsset(mediaFile, 'chat', {
           allowDataUrlFallback: pendingMedia.type !== 'video',
         });
-        await sendMessage('', mediaUrl, replyId, pendingMedia.type);
+        await sendMessage('', mediaUrl, replyId, pendingMedia.type, mediaMetadata);
         URL.revokeObjectURL(pendingMedia.previewUrl);
         setPendingMedia(null);
         if (clean) {
@@ -1379,12 +1458,19 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           })
       : [];
   const isMentionListVisible = mentionQuery !== null && mentionCandidates.length > 0;
+  const getVideoThumbnailUrl = (message: Message) => {
+    const metadataThumbnail = message.metadata?.videoThumbnailUrl;
+    return typeof metadataThumbnail === 'string'
+      ? metadataThumbnail
+      : videoThumbnailUrls[message.id] || null;
+  };
   const chatMedia = messages
     .filter((message) => (message.type === 'image' || message.type === 'video') && message.image_url)
     .map((message) => ({
       id: message.id,
       url: message.image_url!,
       type: message.type === 'video' ? 'video' as const : 'image' as const,
+      thumbnailUrl: message.type === 'video' ? getVideoThumbnailUrl(message) : null,
     }));
   const selectedMedia = chatMedia.find((media) => media.id === selectedPhotoId) || null;
 
@@ -1467,9 +1553,15 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
         style={{ height: 'calc(3.5rem + var(--header-safe-area-top, env(safe-area-inset-top, 0px)))' }}
       />
       {/* Top Header - Trip Title & Exit Button (Extended cleanly through top danger zone) */}
-      <div
-        style={{ paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))' }}
+      <motion.div
         className={`fixed inset-x-0 top-0 isolate w-full ${selectedMedia ? 'z-[11010]' : 'z-20'}`}
+        style={{
+          paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))',
+          backdropFilter: 'none',
+          WebkitBackdropFilter: 'none',
+          x: selectedMedia ? mediaViewerOffsetX : 0,
+          y: selectedMedia ? mediaViewerOffsetY : 0,
+        }}
       >
         <div
           aria-hidden="true"
@@ -1478,7 +1570,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
             backgroundImage: 'linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0) 100%)',
           }}
         />
-        <div className="relative z-10 h-14 w-full flex items-center justify-between px-3.5">
+        <div className={`relative z-10 h-14 w-full flex items-center justify-between px-3.5 ${selectedMedia ? 'pointer-events-none' : ''}`}>
           {!isFilteredView && !isGamesView ? (
             <button
               type="button"
@@ -1524,7 +1616,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                 radius={999}
                 solid
                 tint="#0A84FF"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-200 ease-out active:scale-95"
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-200 ease-out active:scale-95 ${selectedMedia ? 'pointer-events-auto' : ''}`}
                 style={{ border: '1px solid rgba(255,255,255,0.10)' }}
               >
                 {selectedMedia ? <X size={20} weight="bold" /> : <Phone size={20} weight="fill" />}
@@ -1532,7 +1624,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
             </div>
           ) : <div className="w-[112px] shrink-0" />}
         </div>
-      </div>
+      </motion.div>
 
       {/* Pinned Polls Banner */}
       {!isFilteredView && !isGamesView && !call.activeCall && !call.incomingCall && call.callError && (
@@ -1649,6 +1741,10 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                     const media = chatMedia.find((item) => item.url === url && item.type === 'video');
                     setSelectedPhotoId(media?.id || null);
                   }}
+                  videoThumbnailUrl={message.type === 'video' ? getVideoThumbnailUrl(message) : null}
+                  onVideoPosterReady={message.type === 'video'
+                    ? (poster) => persistVideoThumbnail(message.id, poster)
+                    : undefined}
                 />
               </motion.div>
             );
@@ -1673,7 +1769,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           style={{
             bottom: isKeyboardOpen
               ? `${Math.max(8, keyboardOffset + 6) + 96}px`
-              : 'calc(132px + env(safe-area-inset-bottom, 0px))',
+              : 'calc(132px + var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px)))',
           }}
           data-reaction-clearance
           className="absolute left-3.5 right-3.5 z-30 flex items-center gap-2 rounded-[20px] border border-white/[0.08] bg-[#222226]/95 px-4 py-2.5 text-xs text-white animate-spring-in"
@@ -1701,7 +1797,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
         style={{
           bottom: isKeyboardOpen
             ? `${Math.max(8, keyboardOffset + 6)}px`
-            : `calc(42px + env(safe-area-inset-bottom, 0px))`,
+            : `calc(42px + var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px)))`,
         }}
         data-reaction-clearance
         className="absolute left-3.5 right-3.5 z-30 pointer-events-auto"
@@ -2343,7 +2439,10 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className="fixed inset-0 z-[12010] flex flex-col bg-black text-white"
-            style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+            style={{
+              paddingTop: 'var(--app-safe-area-top, env(safe-area-inset-top, 0px))',
+              paddingBottom: 'var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px))',
+            }}
           >
             <header className="relative flex h-14 shrink-0 items-center justify-between px-3.5">
               <div className="h-11 w-11 shrink-0" />
@@ -2434,6 +2533,9 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
             selectedPhotoId={selectedMedia.id}
             onSelectPhoto={setSelectedPhotoId}
             onClose={() => setSelectedPhotoId(null)}
+            viewerOffsetX={mediaViewerOffsetX}
+            viewerOffsetY={mediaViewerOffsetY}
+            onVideoPosterReady={(photoId, poster) => persistVideoThumbnail(photoId, poster)}
             showCloseButton={false}
           />
         )}

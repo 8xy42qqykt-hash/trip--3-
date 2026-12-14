@@ -19,23 +19,49 @@
     <script>
       (function() {
         try {
-          var syncAppViewportHeight = function() {
-            var visualViewport = window.visualViewport;
-            var height = visualViewport && visualViewport.height > 0
-              ? visualViewport.offsetTop + visualViewport.height
-              : window.innerHeight;
-            document.documentElement.style.setProperty('--app-viewport-height', Math.ceil(height) + 'px');
+          var viewportSyncFrame = 0;
+          var isPortraitLockLandscape = function() {
+            return window.matchMedia('(orientation: landscape) and (max-width: 900px)').matches;
           };
-          syncAppViewportHeight();
-          window.addEventListener('pageshow', syncAppViewportHeight);
-          window.addEventListener('resize', syncAppViewportHeight);
+          var syncAppLayout = function() {
+            if (viewportSyncFrame) window.cancelAnimationFrame(viewportSyncFrame);
+            viewportSyncFrame = window.requestAnimationFrame(function() {
+              var root = document.documentElement;
+              var lockLandscape = isPortraitLockLandscape();
+              root.classList.toggle('portrait-lock-landscape', lockLandscape);
+              if (lockLandscape) {
+                root.style.setProperty('--app-viewport-height', Math.ceil(window.innerWidth) + 'px');
+              } else {
+                root.style.removeProperty('--app-viewport-height');
+              }
+            });
+          };
+          var syncAfterPageShow = function() {
+            syncAppLayout();
+            window.setTimeout(syncAppLayout, 100);
+            window.setTimeout(syncAppLayout, 300);
+          };
+          syncAppLayout();
+          window.addEventListener('pageshow', syncAfterPageShow);
+          window.addEventListener('load', syncAfterPageShow);
+          window.addEventListener('resize', syncAppLayout);
           window.addEventListener('orientationchange', function() {
-            window.requestAnimationFrame(syncAppViewportHeight);
+            syncAfterPageShow();
+          });
+          window.addEventListener('visibilitychange', function() {
+            if (!document.hidden) syncAfterPageShow();
           });
           if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', syncAppViewportHeight);
-            window.visualViewport.addEventListener('scroll', syncAppViewportHeight);
+            window.visualViewport.addEventListener('resize', syncAppLayout);
           }
+          document.addEventListener('pointerdown', function lockPortrait() {
+            var orientation = screen.orientation;
+            if (orientation && typeof orientation.lock === 'function') {
+              orientation.lock('portrait').catch(function(error) {
+                console.info('Portrait orientation is handled by the app canvas on this device:', error);
+              });
+            }
+          }, { once: true, passive: true });
 
           var p = window.location.pathname;
           // If on a project page like /trip.app without trailing slash, redirect with trailing slash
@@ -61,8 +87,25 @@
 
     <style>
       :root {
-        --app-viewport-height: 100vh;
-        --header-safe-area-top: max(0px, calc(env(safe-area-inset-top, 0px) - 20px));
+        --app-viewport-height: 100dvh;
+        --app-safe-area-top: env(safe-area-inset-top, 0px);
+        --app-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+        --header-safe-area-top: var(--app-safe-area-top);
+      }
+      html.portrait-lock-landscape {
+        --app-safe-area-top: env(safe-area-inset-left, 0px);
+        --app-safe-area-bottom: env(safe-area-inset-right, 0px);
+        --header-safe-area-top: var(--app-safe-area-top);
+      }
+      html.portrait-lock-landscape body {
+        position: fixed;
+        top: 0;
+        left: 100vw;
+        width: 100vh;
+        height: var(--app-viewport-height, 100vw);
+        min-height: var(--app-viewport-height, 100vw);
+        transform: rotate(90deg);
+        transform-origin: top left;
       }
       html, body {
         background-color: #000000 !important;

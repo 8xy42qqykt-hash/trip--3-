@@ -420,7 +420,7 @@ export const DrawGuessGame: React.FC<DrawGuessGameProps> = ({
   );
 
   return (
-    <div data-no-edge-swipe className="fixed inset-0 z-[12000] flex flex-col bg-black text-white" style={{ paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+    <div data-no-edge-swipe className="fixed inset-0 z-[12000] flex flex-col bg-black text-white" style={{ paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))', paddingBottom: 'var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px))' }}>
       <header className="flex min-h-14 shrink-0 items-center gap-3 px-4">
         <button type="button" onClick={() => void closeGame()} aria-label={t('Cancel game or leave game')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
           <ArrowLeft size={21} />
@@ -541,7 +541,7 @@ export const DrawGuessGame: React.FC<DrawGuessGameProps> = ({
                 style={{
                   bottom: keyboardOffset > 0
                     ? `${Math.max(8, keyboardOffset + 6)}px`
-                    : 'calc(8px + env(safe-area-inset-bottom, 0px))',
+                    : 'calc(8px + var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px)))',
                 }}
                 className="fixed left-3.5 right-3.5 z-[12001] mx-auto flex min-h-[46px] max-w-2xl items-center gap-2 rounded-full border border-white/[0.12] bg-[#222226] px-3.5 py-0.5 shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
               >

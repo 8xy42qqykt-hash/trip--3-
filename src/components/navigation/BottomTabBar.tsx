@@ -71,7 +71,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
       />
       <div
         className="relative z-10 mx-auto grid max-w-lg grid-cols-5 items-center px-1 pt-0 pb-0"
-        style={{ paddingBottom: 'max(0px, calc(env(safe-area-inset-bottom, 0px) - 8px))' }}
+        style={{ paddingBottom: 'max(0px, calc(var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px)) - 8px))' }}
       >
         {tabs.map(({ key, label, Icon }) => {
           const isActive = activeTab === key;

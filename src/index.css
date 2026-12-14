@@ -18,8 +18,27 @@
     --bubble-other: #262629;
     --bubble-self: #0A84FF;
     --separator: rgba(84, 84, 88, 0.2);
-    --app-viewport-height: 100vh;
-    --header-safe-area-top: max(0px, calc(env(safe-area-inset-top, 0px) - 20px));
+    --app-viewport-height: 100dvh;
+    --app-safe-area-top: env(safe-area-inset-top, 0px);
+    --app-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+    --header-safe-area-top: var(--app-safe-area-top);
+  }
+
+  html.portrait-lock-landscape {
+    --app-safe-area-top: env(safe-area-inset-left, 0px);
+    --app-safe-area-bottom: env(safe-area-inset-right, 0px);
+    --header-safe-area-top: var(--app-safe-area-top);
+  }
+
+  html.portrait-lock-landscape body {
+    position: fixed;
+    top: 0;
+    left: 100vw;
+    width: 100vh;
+    height: var(--app-viewport-height, 100vw);
+    min-height: var(--app-viewport-height, 100vw);
+    transform: rotate(90deg);
+    transform-origin: top left;
   }
 
   html {
@@ -240,10 +259,10 @@ button.liquid-glass-host:not(:disabled):active {
 }
 
 .pt-safe {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--app-safe-area-top, env(safe-area-inset-top, 0px));
 }
 .pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px));
 }
 
 .trip-location-marker {
@@ -256,7 +275,7 @@ button.liquid-glass-host:not(:disabled):active {
 }
 
 .map-view-leaflet .leaflet-top {
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  top: calc(var(--app-safe-area-top, env(safe-area-inset-top, 0px)) + 8px);
 }
 
 .trip-location-marker-avatar {

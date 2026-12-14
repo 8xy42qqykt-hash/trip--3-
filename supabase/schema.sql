@@ -39,6 +39,7 @@ drop table if exists public.poll_votes cascade;
 drop table if exists public.poll_options cascade;
 drop table if exists public.polls cascade;
 drop table if exists public.reactions cascade;
+drop table if exists public.message_video_thumbnails cascade;
 drop table if exists public.messages cascade;
 drop table if exists public.trip_members cascade;
 drop table if exists public.trips cascade;
@@ -143,6 +144,14 @@ create table public.messages (
   image_url text,
   reply_to uuid references public.messages(id) on delete set null,
   metadata jsonb,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+create table public.message_video_thumbnails (
+  message_id uuid primary key references public.messages(id) on delete cascade,
+  trip_id uuid references public.trips(id) on delete cascade not null,
+  thumbnail_url text not null,
+  created_by uuid references auth.users(id) on delete set null,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
@@ -324,6 +333,7 @@ alter table public.profiles enable row level security;
 alter table public.trips enable row level security;
 alter table public.trip_members enable row level security;
 alter table public.messages enable row level security;
+alter table public.message_video_thumbnails enable row level security;
 alter table public.link_preview_cache enable row level security;
 alter table public.reactions enable row level security;
 alter table public.polls enable row level security;
@@ -599,6 +609,28 @@ create policy "Trip members can update structured messages" on public.messages f
   public.is_trip_member(trip_id) and (user_id = auth.uid() or type in ('grocery_list', 'meal', 'plan', 'call'))
 ) with check (public.is_trip_member(trip_id));
 create policy "Allow message authors to delete messages" on public.messages for delete to authenticated using (auth.uid() = user_id);
+
+grant select, insert, update on public.message_video_thumbnails to authenticated;
+create policy "Trip members can read video thumbnails" on public.message_video_thumbnails for select to authenticated using (
+  public.is_trip_member(trip_id)
+);
+create policy "Trip members can add video thumbnails" on public.message_video_thumbnails for insert to authenticated with check (
+  public.is_trip_member(trip_id) and exists (
+    select 1 from public.messages m
+    where m.id = message_id and m.trip_id = message_video_thumbnails.trip_id and m.type = 'video'
+  )
+);
+create policy "Trip members can update video thumbnails" on public.message_video_thumbnails for update to authenticated using (
+  public.is_trip_member(trip_id) and exists (
+    select 1 from public.messages m
+    where m.id = message_id and m.trip_id = message_video_thumbnails.trip_id and m.type = 'video'
+  )
+) with check (
+  public.is_trip_member(trip_id) and exists (
+    select 1 from public.messages m
+    where m.id = message_id and m.trip_id = message_video_thumbnails.trip_id and m.type = 'video'
+  )
+);
 
 -- Reactions
 create policy "Allow authenticated users to read reactions" on public.reactions for select to authenticated using (

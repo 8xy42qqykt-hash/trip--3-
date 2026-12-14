@@ -53,6 +53,8 @@ interface ChatBubbleProps {
   onOpenGameSession?: (gameId: string) => void;
   onOpenImage?: (imageUrl: string) => void;
   onOpenVideo?: (videoUrl: string) => void;
+  videoThumbnailUrl?: string | null;
+  onVideoPosterReady?: (poster: Blob) => void | Promise<void>;
 }
 
 const REACTION_ICON_MAP: Record<Reaction['kind'], React.ComponentType<any>> = {
@@ -356,6 +358,8 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
   onOpenGameSession,
   onOpenImage,
   onOpenVideo,
+  videoThumbnailUrl,
+  onVideoPosterReady,
 }) => {
   const { t } = useLanguage();
   const [showReactionPicker, setShowReactionPicker] = useState(false);
@@ -816,10 +820,12 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
                   className={`${getBubbleRadiusClasses()} max-h-80 w-auto object-cover select-none shadow-md block`}
                 />
               ) : (
-                <div className={`relative overflow-hidden ${getBubbleRadiusClasses()}`}>
+                <div className={`relative aspect-video w-[min(70vw,20rem)] max-h-80 overflow-hidden ${getBubbleRadiusClasses()}`}>
                   <VideoFramePreview
                     url={message.image_url!}
-                    className="pointer-events-none block max-h-80 max-w-full bg-black object-contain shadow-md"
+                    posterUrl={videoThumbnailUrl || (typeof message.metadata?.videoThumbnailUrl === 'string' ? message.metadata.videoThumbnailUrl : null)}
+                    onPosterReady={onVideoPosterReady}
+                    className="pointer-events-none block h-full w-full bg-black object-contain shadow-md"
                   />
                   <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <LiquidGlass

@@ -388,7 +388,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({ call, userId }) => {
 
         <footer
           className="flex shrink-0 items-center justify-center gap-4 px-4 pt-2"
-          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+          style={{ paddingBottom: 'var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px))' }}
         >
           <button
             type="button"
@@ -431,7 +431,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({ call, userId }) => {
         className="fixed inset-0 z-[9990] flex h-[100dvh] w-screen flex-col items-center justify-center bg-black px-6 text-center text-white"
         style={{
           paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))',
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          paddingBottom: 'var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px))',
         }}
       >
         <Avatar

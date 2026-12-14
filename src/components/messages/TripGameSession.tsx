@@ -256,7 +256,7 @@ export const TripGameSession: React.FC<TripGameSessionProps> = ({
   const cells = isTicTacToe ? (board as Array<string | null> | undefined) || [] : [];
   const connectBoard = !isTicTacToe ? (board as Array<Array<string | null>> | undefined) || [] : [];
   return (
-    <div data-no-edge-swipe className="fixed inset-0 z-[12000] flex flex-col bg-black text-white" style={{ paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+    <div data-no-edge-swipe className="fixed inset-0 z-[12000] flex flex-col bg-black text-white" style={{ paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))', paddingBottom: 'var(--app-safe-area-bottom, env(safe-area-inset-bottom, 0px))' }}>
       <header className="flex min-h-14 shrink-0 items-center gap-3 px-4">
         {session.status !== 'finished' && session.status !== 'cancelled' && (
           <button type="button" onClick={() => void leaveGame()} aria-label={t('Leave game')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
@@ -397,7 +397,7 @@ export const TripGameSession: React.FC<TripGameSessionProps> = ({
                   {rematchResolved && !session.rematch_game_id && (
                     <p className="mt-2 text-sm font-semibold text-white/75">{t('Rematch declined')}</p>
                   )}
-                  <div className="pointer-events-auto fixed bottom-[max(20px,env(safe-area-inset-bottom))] left-4 right-4 mx-auto flex max-w-sm flex-wrap justify-center gap-2">
+                  <div className="pointer-events-auto fixed bottom-[max(20px,var(--app-safe-area-bottom,env(safe-area-inset-bottom)))] left-4 right-4 mx-auto flex max-w-sm flex-wrap justify-center gap-2">
                     <button type="button" disabled={busy || rematchResolved || myRematchVote !== null} onClick={() => void voteRematch(true)} className={`min-h-12 min-w-[120px] flex-1 rounded-full text-sm font-bold disabled:opacity-60 ${myRematchVote === true ? 'bg-[#0A84FF] text-white' : 'bg-[#242428] text-white'}`}>
                       {t('Rematch')}
                     </button>

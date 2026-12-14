@@ -43,7 +43,11 @@ export const CollapsingHeaderLayout: React.FC<CollapsingHeaderLayoutProps> = ({
     <div className="relative flex flex-col h-full w-full max-w-lg mx-auto bg-black overflow-hidden select-none">
       {/* Sticky top bar */}
       <header
-        style={{ paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))' }}
+        style={{
+          paddingTop: 'var(--header-safe-area-top, env(safe-area-inset-top, 0px))',
+          backdropFilter: 'none',
+          WebkitBackdropFilter: 'none',
+        }}
         className="absolute inset-x-0 top-0 isolate z-20"
       >
         <div
