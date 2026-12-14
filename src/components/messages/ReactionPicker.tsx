@@ -171,9 +171,9 @@ export const ReactionPicker: React.FC<ReactionPickerProps> = ({
 
       {/* Floating container with smooth slide */}
       <motion.div
-        initial={{ opacity: 0, y: 14, scale: 0.97 }}
+        initial={{ opacity: 0, y: 18, scale: 0.94 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 34 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 28, mass: 0.85 }}
         style={{
           transform: 'translateY(0)',
           transition: 'transform 260ms cubic-bezier(0.16, 1, 0.3, 1)',
@@ -182,9 +182,9 @@ export const ReactionPicker: React.FC<ReactionPickerProps> = ({
       >
         {/* Reaction Bar: Clamped strictly within screen boundaries */}
         <motion.div
-          initial={{ opacity: 0, y: 12, scale: 0.97 }}
+          initial={{ opacity: 0, y: 14, scale: 0.94 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 34 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 28, mass: 0.85 }}
           style={{
             top: `${reactionBarTop}px`,
             left: `${reactionBarLeft}px`,
@@ -235,9 +235,9 @@ export const ReactionPicker: React.FC<ReactionPickerProps> = ({
 
         {/* Action Menu: Clamped strictly within screen boundaries */}
         <motion.div
-          initial={{ opacity: 0, y: 10, scale: 0.97 }}
+          initial={{ opacity: 0, y: 12, scale: 0.94 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 34, delay: 0.025 }}
+          transition={{ type: 'spring', stiffness: 360, damping: 28, mass: 0.85, delay: 0.035 }}
           style={{
             top: `${actionMenuTop}px`,
             left: `${actionMenuLeft}px`,

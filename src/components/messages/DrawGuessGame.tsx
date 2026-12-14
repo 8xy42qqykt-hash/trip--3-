@@ -520,7 +520,7 @@ export const DrawGuessGame: React.FC<DrawGuessGameProps> = ({
                     onClick={() => void undoLastStroke()}
                     disabled={game.drawing.length === 0}
                     aria-label={t('Undo drawing')}
-                    className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white disabled:opacity-35"
+                    className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-black text-white disabled:opacity-35"
                   >
                     <ArrowCounterClockwise size={18} weight="bold" />
                   </button>
@@ -543,7 +543,7 @@ export const DrawGuessGame: React.FC<DrawGuessGameProps> = ({
                     ? `${Math.max(8, keyboardOffset + 6)}px`
                     : 'calc(8px + env(safe-area-inset-bottom, 0px))',
                 }}
-                className="fixed left-3.5 right-3.5 z-[12001] mx-auto flex min-h-[46px] max-w-2xl items-center gap-2 rounded-full border border-white/[0.12] bg-[#222226]/95 px-3.5 py-0.5 shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
+                className="fixed left-3.5 right-3.5 z-[12001] mx-auto flex min-h-[46px] max-w-2xl items-center gap-2 rounded-full border border-white/[0.12] bg-[#222226] px-3.5 py-0.5 shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
               >
                 <div className="flex min-w-0 flex-1 items-center">
                   <input
@@ -573,7 +573,7 @@ export const DrawGuessGame: React.FC<DrawGuessGameProps> = ({
               </h2>
               <h3 className="mb-3 text-sm font-bold text-white/65">{t('Final results')}</h3>
               {(game?.participant_ids || game?.players || []).map((id) => (
-                <p key={id} className="flex justify-between rounded-xl bg-white/[0.06] px-4 py-2 text-sm">
+                <p key={id} className="flex justify-between rounded-xl bg-[#1c1c1e] px-4 py-2 text-sm">
                   <span>{memberName(id)}</span><strong>{game?.scores?.[id] || 0}</strong>
                 </p>
               ))}
@@ -584,11 +584,11 @@ export const DrawGuessGame: React.FC<DrawGuessGameProps> = ({
           <>
             <GameConfetti />
             <div className="pointer-events-none fixed inset-0 z-[12003] flex items-center justify-center px-5 text-center">
-              <h2 className="rounded-full bg-black/55 px-5 py-3 text-3xl font-black drop-shadow-lg backdrop-blur-sm">{memberName(game.winner_id)} {t('guessed it!')}</h2>
+              <h2 className="rounded-full bg-black px-5 py-3 text-3xl font-black drop-shadow-lg">{memberName(game.winner_id)} {t('guessed it!')}</h2>
             </div>
           </>
         )}
-        {error && <p role="alert" className="shrink-0 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">{error}</p>}
+        {error && <p role="alert" className="shrink-0 rounded-xl bg-[#3b1116] px-3 py-2 text-sm text-red-200">{error}</p>}
       </div>
     </div>
   );

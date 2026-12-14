@@ -6,6 +6,7 @@ type LiquidGlassProps<T extends React.ElementType = 'div'> = {
   strength?: number;
   aberration?: number;
   tint?: string;
+  solid?: boolean;
   className?: string;
   refCallback?: (element: HTMLElement | null) => void;
   children?: React.ReactNode;
@@ -81,6 +82,7 @@ export function LiquidGlass<T extends React.ElementType = 'div'>({
   strength = 1,
   aberration = 0.8,
   tint = 'rgba(238,242,250,0.12)',
+  solid = false,
   className = '',
   refCallback,
   children,
@@ -150,8 +152,8 @@ export function LiquidGlass<T extends React.ElementType = 'div'>({
     ...style,
     position: style?.position ?? 'relative',
     borderRadius: style?.borderRadius ?? radius,
-    backdropFilter: filter,
-    WebkitBackdropFilter: filter,
+    backdropFilter: solid ? 'none' : filter,
+    WebkitBackdropFilter: solid ? 'none' : filter,
     backgroundColor: tint,
     border: style?.border ?? '1px solid rgba(255,255,255,0.04)',
   };

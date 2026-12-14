@@ -64,14 +64,14 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-12 bottom-0"
+        className="pointer-events-none absolute inset-x-0 -top-8 bottom-0"
         style={{
-          backgroundImage: 'linear-gradient(to top, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.34) 42%, rgba(0, 0, 0, 0) 100%)',
+          backgroundImage: 'linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.94) 45%, rgba(0, 0, 0, 0) 100%)',
         }}
       />
       <div
-        className="relative z-10 max-w-lg mx-auto grid grid-cols-5 items-center px-1 pt-1 pb-0"
-        style={{ paddingBottom: 'max(0px, calc(env(safe-area-inset-bottom, 0px) - 8px))' }}
+        className="relative z-10 max-w-lg mx-auto grid grid-cols-5 items-center px-1 pt-0 pb-0"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {tabs.map(({ key, label, Icon }) => {
           const isActive = activeTab === key;
@@ -92,7 +92,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                 />
               </span>
               <span
-                className={`text-[11px] tracking-tight mt-0.5 transition-colors duration-150 ${
+                className={`text-[11px] leading-none tracking-tight mt-px transition-colors duration-150 ${
                   isActive ? 'text-[#0A84FF] font-bold' : 'text-slate-400 font-medium'
                 }`}
               >

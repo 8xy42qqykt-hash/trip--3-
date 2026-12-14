@@ -175,7 +175,7 @@ const TripLocationMap: React.FC<{
           aria-label={t('Close map')}
           title={t('Close map')}
           onClick={() => setIsExpanded(false)}
-          className="absolute right-6 top-[calc(env(safe-area-inset-top,0px)+1.5rem)] z-[1200] flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white shadow-lg backdrop-blur-xl active:scale-95"
+          className="absolute right-6 top-[calc(env(safe-area-inset-top,0px)+1.5rem)] z-[1200] flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black text-white shadow-lg active:scale-95"
         >
           <X size={19} weight="bold" />
         </button>
@@ -312,9 +312,9 @@ export const TripOverview: React.FC<{ onPhotoViewerChange?: (isOpen: boolean) =>
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-8 -bottom-16"
+          className="pointer-events-none absolute inset-x-0 -top-8 -bottom-16 z-0"
           style={{
-            backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.94) 36%, rgba(0,0,0,0.72) 62%, rgba(0,0,0,0) 100%)',
+            backgroundImage: 'linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0) 100%)',
           }}
         />
         <div className="relative z-10 flex h-14 w-full items-center justify-between px-3.5">

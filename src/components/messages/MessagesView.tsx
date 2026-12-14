@@ -1478,7 +1478,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 -top-8 -bottom-16 z-0"
           style={{
-            backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.94) 36%, rgba(0,0,0,0.72) 62%, rgba(0,0,0,0) 100%)',
+            backgroundImage: 'linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0) 100%)',
           }}
         />
         <div className="relative z-10 h-14 w-full flex items-center justify-between px-3.5">
@@ -1524,7 +1524,8 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   setIsCallMenuOpen(true);
                 }}
                 radius={999}
-                tint="rgba(10,132,255,0.7)"
+                solid
+                tint="#0A84FF"
                 className="flex h-10 w-10 items-center justify-center rounded-full text-white transition-transform duration-200 ease-out active:scale-95"
                 style={{ border: '1px solid rgba(255,255,255,0.10)' }}
               >
@@ -1755,6 +1756,8 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
               as="button"
               type="button"
               radius={999}
+              solid
+              tint="#242428"
               aria-label={t('Game leaderboard')}
               disabled={isLoadingGameScores}
               aria-busy={isLoadingGameScores}
@@ -1770,6 +1773,8 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                 refCallback={(element) => { gamesButtonRef.current = element; }}
                 aria-haspopup="menu"
                 aria-expanded={isGamesMenuOpen}
+                solid
+                tint="#242428"
                 onClick={() => {
                   if (!isGamesMenuOpen) measureGamesMenuPosition();
                   setIsGamesMenuOpen((open) => !open);
@@ -1800,6 +1805,8 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   <LiquidGlass
                     as={motion.div}
                     radius={24}
+                    solid
+                    tint="#1c1c20"
                     initial={{ opacity: 0, scale: 0.84, y: 8 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.9, y: 4 }}
@@ -2148,7 +2155,11 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
             {/* Floating Pill Input Box - expands UPWARDS */}
             <LiquidGlass
               radius={23}
-              className="relative flex min-w-0 items-start min-h-[46px] rounded-[23px] px-3.5 py-0.5 transition-all duration-150 ease-out"
+              className={`relative flex min-w-0 items-start min-h-[46px] rounded-[23px] px-3.5 py-0.5 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isComposerFocused
+                  ? 'scale-[1.015] ring-2 ring-[#0A84FF]/35 shadow-[0_0_18px_rgba(10,132,255,0.16)]'
+                  : 'scale-100 ring-0'
+              }`}
             >
               {composerMode === 'grocery_list' && (
                 <div className="absolute left-3.5 top-[15px] z-10 flex flex-col" aria-label={t('Draft grocery item checkboxes')}>

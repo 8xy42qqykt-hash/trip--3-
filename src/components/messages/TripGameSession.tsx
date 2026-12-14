@@ -241,10 +241,10 @@ export const TripGameSession: React.FC<TripGameSessionProps> = ({
 
   if (!session) {
     return (
-      <div className="fixed inset-0 z-[12000] flex items-center justify-center bg-black/95 px-6 text-white">
+      <div className="fixed inset-0 z-[12000] flex items-center justify-center bg-black px-6 text-white">
         <div className="max-w-sm text-center">
           <p role="alert" className="text-sm text-red-200">{error || t('Loading game…')}</p>
-          <button type="button" onClick={onClose} className="mt-4 min-h-11 rounded-full bg-white/10 px-5 text-sm font-semibold">{t('Back to games')}</button>
+          <button type="button" onClick={onClose} className="mt-4 min-h-11 rounded-full bg-[#242428] px-5 text-sm font-semibold">{t('Back to games')}</button>
         </div>
       </div>
     );
@@ -388,7 +388,7 @@ export const TripGameSession: React.FC<TripGameSessionProps> = ({
               <div className="pointer-events-none fixed inset-0 z-[12003] flex items-center justify-center px-5">
                 <GameConfetti />
                 <div className="text-center">
-                  <h2 className="inline-block rounded-full bg-black/55 px-5 py-3 text-2xl font-extrabold shadow-xl backdrop-blur-sm">{winnerName ? `${winnerName} ${t('wins!')}` : t('It’s a draw')}</h2>
+                  <h2 className="inline-block rounded-full bg-black px-5 py-3 text-2xl font-extrabold shadow-xl">{winnerName ? `${winnerName} ${t('wins!')}` : t('It’s a draw')}</h2>
                   {session.rematch_votes.length > 0 && !session.rematch_game_id && (
                     <p className="mx-auto mt-3 max-w-sm text-sm text-white/75">
                       {session.rematch_votes.map(memberName).join(', ')} {t('want a rematch')}
@@ -398,10 +398,10 @@ export const TripGameSession: React.FC<TripGameSessionProps> = ({
                     <p className="mt-2 text-sm font-semibold text-white/75">{t('Rematch declined')}</p>
                   )}
                   <div className="pointer-events-auto fixed bottom-[max(20px,env(safe-area-inset-bottom))] left-4 right-4 mx-auto flex max-w-sm flex-wrap justify-center gap-2">
-                    <button type="button" disabled={busy || rematchResolved || myRematchVote !== null} onClick={() => void voteRematch(true)} className={`min-h-12 min-w-[120px] flex-1 rounded-full text-sm font-bold disabled:opacity-60 ${myRematchVote === true ? 'bg-[#0A84FF] text-white' : 'bg-white/[0.08] text-white'}`}>
+                    <button type="button" disabled={busy || rematchResolved || myRematchVote !== null} onClick={() => void voteRematch(true)} className={`min-h-12 min-w-[120px] flex-1 rounded-full text-sm font-bold disabled:opacity-60 ${myRematchVote === true ? 'bg-[#0A84FF] text-white' : 'bg-[#242428] text-white'}`}>
                       {t('Rematch')}
                     </button>
-                    <button type="button" disabled={busy} onClick={() => void handleBackToGames()} className="min-h-12 min-w-[120px] flex-1 rounded-full border border-white/15 bg-white/[0.06] text-sm font-semibold disabled:opacity-60">{t('Back to games')}</button>
+                    <button type="button" disabled={busy} onClick={() => void handleBackToGames()} className="min-h-12 min-w-[120px] flex-1 rounded-full border border-white/15 bg-[#242428] text-sm font-semibold disabled:opacity-60">{t('Back to games')}</button>
                   </div>
                 </div>
               </div>
@@ -411,11 +411,11 @@ export const TripGameSession: React.FC<TripGameSessionProps> = ({
           <section className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-5 text-center">
             <h2 className="text-2xl font-extrabold">{session.status === 'cancelled' ? t('Game cancelled') : winnerName ? `${winnerName} ${t('wins!')}` : t('It’s a draw')}</h2>
             <div className="flex w-full gap-3">
-              <button type="button" onClick={onClose} className="min-h-12 w-full rounded-full border border-white/15 bg-white/[0.06] text-sm font-semibold">{t('Back to games')}</button>
+              <button type="button" onClick={onClose} className="min-h-12 w-full rounded-full border border-white/15 bg-[#242428] text-sm font-semibold">{t('Back to games')}</button>
             </div>
           </section>
         )}
-        {error && <p role="alert" className={`mx-auto mt-3 max-w-lg rounded-xl px-3 py-2 text-sm ${error.startsWith(t('Correct')) ? 'bg-emerald-500/15 text-emerald-200' : 'bg-red-500/15 text-red-200'}`}>{error}</p>}
+        {error && <p role="alert" className={`mx-auto mt-3 max-w-lg rounded-xl px-3 py-2 text-sm ${error.startsWith(t('Correct')) ? 'bg-[#123c27] text-emerald-200' : 'bg-[#3b1116] text-red-200'}`}>{error}</p>}
       </main>
     </div>
   );

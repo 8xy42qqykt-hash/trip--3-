@@ -756,7 +756,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                             </button>
                           )}
                           <div
-                            className="pointer-events-none absolute inset-x-5 bottom-4 mx-auto flex max-w-xl items-center gap-3 text-white"
+                            className="video-controls pointer-events-none absolute inset-x-5 bottom-4 mx-auto flex max-w-xl items-center gap-3 text-white"
                             style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,.5))' }}
                           >
                             <button
@@ -771,7 +771,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                             >
                               {isVideoPlaying ? <Pause size={23} weight="fill" /> : <Play size={23} weight="fill" />}
                             </button>
-                            <span className="w-10 shrink-0 text-right text-xs tabular-nums" style={{ textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
+                            <span className="video-time w-10 shrink-0 text-right text-xs tabular-nums" style={{ textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
                               {formatMediaTime(videoTime)}
                             </span>
                             <input
@@ -816,7 +816,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                               onClick={(event) => event.stopPropagation()}
                               className={`${controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'} video-scrubber min-w-0 flex-1 ${isScrubbing ? 'is-dragging' : ''}`}
                             />
-                            <span className="w-10 shrink-0 text-xs tabular-nums" style={{ textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
+                            <span className="video-time w-10 shrink-0 text-xs tabular-nums" style={{ textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
                               {formatMediaTime(videoDuration)}
                             </span>
                             <button

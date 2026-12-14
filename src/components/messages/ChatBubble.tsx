@@ -782,14 +782,16 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
           {isImageOnly || isVideoOnly ? (
             <div
               ref={bubbleRef}
-              onPointerDown={isImageOnly ? handlePointerDown : undefined}
-              onPointerMove={isImageOnly ? handlePointerMove : undefined}
-              onPointerUp={isImageOnly ? handlePointerUp : undefined}
-              onPointerCancel={isImageOnly ? handlePointerCancel : undefined}
-              onContextMenu={isImageOnly ? handleContextMenu : undefined}
+              onPointerDown={isImageOnly || isVideoOnly ? handlePointerDown : undefined}
+              onPointerMove={isImageOnly || isVideoOnly ? handlePointerMove : undefined}
+              onPointerUp={isImageOnly || isVideoOnly ? handlePointerUp : undefined}
+              onPointerCancel={isImageOnly || isVideoOnly ? handlePointerCancel : undefined}
+              onContextMenu={isImageOnly || isVideoOnly ? handleContextMenu : undefined}
               onClick={isImageOnly ? () => {
                 if (!didLongPressRef.current) onOpenImage?.(message.image_url!);
-              } : isVideoOnly ? () => onOpenVideo?.(message.image_url!) : undefined}
+              } : isVideoOnly ? () => {
+                if (!didLongPressRef.current) onOpenVideo?.(message.image_url!);
+              } : undefined}
               onKeyDown={isVideoOnly ? (event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault();

@@ -50,7 +50,7 @@ export const CollapsingHeaderLayout: React.FC<CollapsingHeaderLayoutProps> = ({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 -top-8 -bottom-16 z-0"
           style={{
-            backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.94) 36%, rgba(0,0,0,0.72) 62%, rgba(0,0,0,0) 100%)',
+            backgroundImage: 'linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0) 100%)',
           }}
         />
         <div className={`relative z-10 h-12 px-4 flex items-center justify-between transition-all duration-200 ${
